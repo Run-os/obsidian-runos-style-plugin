@@ -13,6 +13,12 @@ export interface RunosStyleSettings {
 	weakColor: boolean;
 	/** 隐藏编辑视图标题行里的 H1~H6 标签（Blue Topaz 的 clutter-free-headings 等） */
 	hideHeadingLabels: boolean;
+	/** 标题整行背景块 */
+	enableBlockBackground: boolean;
+	/** 背景块颜色（hex） */
+	blockBackgroundColor: string;
+	/** 背景块不透明度 0~100 */
+	blockBackgroundOpacity: number;
 }
 
 export const DEFAULT_SETTINGS: RunosStyleSettings = {
@@ -21,12 +27,49 @@ export const DEFAULT_SETTINGS: RunosStyleSettings = {
 	separator: ".",
 	weakColor: false,
 	hideHeadingLabels: true,
+	enableBlockBackground: false,
+	blockBackgroundColor: "#2d4f76",
+	blockBackgroundOpacity: 18,
 };
 
 /** 空分隔符会让序号粘连成 "112"，统一回落到默认值 */
 export function normalizeSeparator(value: string): string {
 	const trimmed = value.trim();
 	return trimmed.length > 0 ? trimmed : DEFAULT_SETTINGS.separator;
+}
+
+/**
+ * 把「颜色 + 不透明度」拼成可用的 CSS 颜色。
+ *
+ * 宿主声明式设置里的 `color` 控件只给 `#rrggbb`（没有透明度滑块），所以透明度
+ * 单独用一个 slider（参考 Style Settings 的 `variable-themed-color` 那种「取色 +
+ * 不透明度」形态）。颜色本身带 alpha（#rrggbbaa）时以颜色为准。
+ */
+export function resolveBlockBackground(settings: RunosStyleSettings): string {
+	const hex = settings.blockBackgroundColor.trim();
+	const match = /^#?([0-9a-f]{3,8})$/i.exec(hex);
+	if (!match) return "transparent";
+
+	const raw = match[1];
+	const full =
+		raw.length === 3
+			? raw
+					.split("")
+					.map((ch) => ch + ch)
+					.join("")
+			: raw.slice(0, 8);
+
+	const r = Number.parseInt(full.slice(0, 2), 16);
+	const g = Number.parseInt(full.slice(2, 4), 16);
+	const b = Number.parseInt(full.slice(4, 6), 16);
+
+	const alphaFromHex =
+		full.length === 8 ? Number.parseInt(full.slice(6, 8), 16) / 255 : null;
+	const alpha =
+		alphaFromHex ??
+		Math.min(100, Math.max(0, settings.blockBackgroundOpacity)) / 100;
+
+	return `rgba(${r}, ${g}, ${b}, ${Number(alpha.toFixed(3))})`;
 }
 
 /**
@@ -127,6 +170,51 @@ export class RunosStyleSettingTab extends PluginSettingTab {
 					},
 				],
 			},
+			{
+				type: "page",
+				name: "美化",
+				desc: "标题整行背景块",
+				items: [
+					{
+						type: "group",
+						heading: "标题块背景",
+						items: [
+							{
+								name: "块背景",
+								desc: "给标题整行铺一层底色。与主题自带的「hN 背景」不同：主题只给文字那一截上色，这里是整行（含行内留白与圆角）。",
+								control: {
+									type: "toggle",
+									key: "enableBlockBackground",
+									defaultValue: false,
+								},
+							},
+							{
+								name: "背景颜色",
+								desc: "取色组件与「外观」里的配色一致，取完再用下面的不透明度调浓淡。",
+								visible: () => this.plugin.settings.enableBlockBackground,
+								control: {
+									type: "color",
+									key: "blockBackgroundColor",
+									defaultValue: "#2d4f76",
+								},
+							},
+							{
+								name: "不透明度",
+								desc: "0 完全透明，100 完全不透明；默认 18，接近主题那种淡底。",
+								visible: () => this.plugin.settings.enableBlockBackground,
+								control: {
+									type: "slider",
+									key: "blockBackgroundOpacity",
+									min: 0,
+									max: 100,
+									step: 1,
+									defaultValue: 18,
+								},
+							},
+						],
+					},
+				],
+			},
 		];
 	}
 
@@ -137,5 +225,7 @@ export class RunosStyleSettingTab extends PluginSettingTab {
 	async setControlValue(key: string, value: unknown): Promise<void> {
 		(this.plugin.settings as unknown as Record<string, unknown>)[key] = value;
 		await this.plugin.saveSettings();
+		// 让 `visible: () => …` 依赖当前设置的控件跟着开关切换
+		this.update();
 	}
 }

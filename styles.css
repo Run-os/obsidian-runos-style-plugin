@@ -51,6 +51,31 @@
 }
 
 /* ---------------------------------------------------------------------------
+   标题块背景（设置 → 美化 → 块背景）
+   主题自带的「hN 背景」只给文字那一截上色：阅读视图作用在 hN 元素上（块级，
+   看起来还行），实时预览作用在行内 `.cm-header-N` 上，只有字宽。这里把底色
+   铺到整行 —— 阅读视图给块级 h1~h6，实时预览给 `.cm-line`。
+   颜色来自 `--runos-hn-block-bg`（由「取色 + 不透明度」算好后写在 body 上）。
+   --------------------------------------------------------------------------- */
+body.runos-hn-block .markdown-rendered :is(h1, h2, h3, h4, h5, h6) {
+	background-color: var(--runos-hn-block-bg, transparent);
+	padding: 0.12em 0.5em;
+	border-radius: var(--radius-s, 4px);
+	box-decoration-break: clone;
+	-webkit-box-decoration-break: clone;
+}
+
+body.runos-hn-block
+	.markdown-source-view.mod-cm6.is-live-preview
+	.cm-line[class*="HyperMD-header"] {
+	background-color: var(--runos-hn-block-bg, transparent);
+	padding: 0.12em 0.5em;
+	border-radius: var(--radius-s, 4px);
+	box-decoration-break: clone;
+	-webkit-box-decoration-break: clone;
+}
+
+/* ---------------------------------------------------------------------------
    2. 序号弱化（设置项「序号弱化」打开时挂在 body 上）
    --------------------------------------------------------------------------- */
 body.runos-hn-weak .markdown-rendered :is(h1, h2, h3, h4, h5, h6)[data-hn]::before,

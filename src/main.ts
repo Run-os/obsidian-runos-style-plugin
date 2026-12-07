@@ -9,6 +9,7 @@ import {
 	type RunosStyleSettings,
 	RunosStyleSettingTab,
 	normalizeSeparator,
+	resolveBlockBackground,
 } from "./settings";
 
 /** 阅读视图的重渲染不给插件发事件，靠 DOM 观察兜底；合并成一次刷新 */
@@ -120,6 +121,20 @@ export default class RunosStylePlugin extends Plugin {
 			"runos-hn-hide-labels",
 			this.settings.hideHeadingLabels,
 		);
+
+		// 标题块背景：颜色由「取色 + 不透明度」拼好后塞进 CSS 变量，样式表只管用
+		document.body.classList.toggle(
+			"runos-hn-block",
+			this.settings.enableBlockBackground,
+		);
+		if (this.settings.enableBlockBackground) {
+			document.body.style.setProperty(
+				"--runos-hn-block-bg",
+				resolveBlockBackground(this.settings),
+			);
+		} else {
+			document.body.style.removeProperty("--runos-hn-block-bg");
+		}
 	}
 
 	/** 改分隔符后，实时预览需要重算装饰（文档没变，CodeMirror 不会自己刷新） */
