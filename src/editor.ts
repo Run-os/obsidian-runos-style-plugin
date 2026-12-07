@@ -110,20 +110,24 @@ function buildDecorations(
 	view: EditorView,
 	options: NumberingOptions,
 ): DecorationSet {
-	if (!options.enabled) return Decoration.none;
-
 	const lines = collectHeadingLines(view.state);
 	if (lines.length === 0) return Decoration.none;
 
-	const numbers = numberHeadings(lines, options.separator);
+	// 编号关了也要挂 `data-hn-level`：块背景是按这个属性找标题行的。
+	// 不能依赖 CodeMirror 的 `.HyperMD-header-N` 类 —— 光标进入标题行后
+	// 那行的类名会变（实时预览要露出 `##` 源码），背景色就跟着丢了。
+	const numbers = options.enabled
+		? numberHeadings(lines, options.separator)
+		: null;
 	const builder = new RangeSetBuilder<Decoration>();
 
 	lines.forEach((line, index) => {
-		builder.add(
-			line.from,
-			line.from,
-			Decoration.line({ attributes: { "data-hn": numbers[index] } }),
-		);
+		const attributes: Record<string, string> = {
+			"data-hn-level": String(line.level),
+		};
+		const number = numbers?.[index];
+		if (number) attributes["data-hn"] = number;
+		builder.add(line.from, line.from, Decoration.line({ attributes }));
 	});
 
 	return builder.finish();
