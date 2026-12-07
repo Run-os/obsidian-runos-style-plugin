@@ -3,6 +3,7 @@ import { MarkdownView, Plugin } from "obsidian";
 
 import {
 	HEADING_LEVELS,
+	cloneDefaultBlockStyles,
 	defaultBlockStyle,
 	ensureBlockStyles,
 	resolveBlockBackground,
@@ -108,13 +109,28 @@ export default class RunosStylePlugin extends Plugin {
 	async loadSettings(): Promise<void> {
 		const raw = ((await this.loadData()) ?? {}) as Partial<RunosStyleSettings> &
 			Record<string, unknown>;
+
+		// 1.9.3 的一次性迁移：把六级配色统一回默认值。
+		// 只跑一次（跑完置 colorReset），之后用户的改动不会再被覆盖。
+		const resetColors = raw.colorReset !== true;
+
 		this.settings = {
 			...DEFAULT_SETTINGS,
 			...raw,
 			// 1.1.0 的单一颜色迁移到各级，缺失级别用默认值兜
-			blockStyles: ensureBlockStyles(raw),
+			blockStyles: resetColors
+				? cloneDefaultBlockStyles()
+				: ensureBlockStyles(raw),
+			colorReset: true,
 		};
 		this.settings.separator = normalizeSeparator(this.settings.separator);
+
+		// 1.1.0 的两个遗留字段，顺手清掉，别留在 data.json 里误导人
+		const bag = this.settings as unknown as Record<string, unknown>;
+		delete bag.blockBackgroundColor;
+		delete bag.blockBackgroundOpacity;
+
+		if (resetColors) await this.saveData(this.settings);
 	}
 
 	async saveSettings(): Promise<void> {

@@ -34,6 +34,16 @@ export function defaultBlockStyle(level: HeadingLevel): HeadingBlockStyle {
 	return { ...DEFAULT_BLOCK_STYLES[String(level)] };
 }
 
+/** 深拷贝一份默认配色，避免把共享的默认对象改脏 */
+export function cloneDefaultBlockStyles(): Record<string, HeadingBlockStyle> {
+	return Object.fromEntries(
+		Object.entries(DEFAULT_BLOCK_STYLES).map(([key, value]) => [
+			key,
+			{ ...value },
+		]),
+	);
+}
+
 /** `#abc` / `#aabbcc` / `#aabbccdd` 都能吃 */
 export function parseHexColor(
 	value: string,

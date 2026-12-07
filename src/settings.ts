@@ -29,6 +29,11 @@ export interface RunosStyleSettings {
 	blockGap: number;
 	/** 各级标题的底色，键是 "1"~"6" */
 	blockStyles: Record<string, HeadingBlockStyle>;
+	/**
+	 * 一次性迁移标记：1.9.3 起把配色统一回默认值。
+	 * 缺失即为老数据，启动时重置一次并置 true，之后不再覆盖用户的自定义色。
+	 */
+	colorReset?: boolean;
 }
 
 export const DEFAULT_SETTINGS: RunosStyleSettings = {
