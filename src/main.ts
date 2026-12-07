@@ -6,8 +6,11 @@ import { clearOutlines, refreshOutlines } from "./outline";
 import { clearRendered, refreshRendered } from "./rendered";
 import {
 	DEFAULT_SETTINGS,
+	HEADING_LEVELS,
 	type RunosStyleSettings,
 	RunosStyleSettingTab,
+	defaultBlockStyle,
+	ensureBlockStyles,
 	normalizeSeparator,
 	resolveBlockBackground,
 } from "./settings";
@@ -73,11 +76,14 @@ export default class RunosStylePlugin extends Plugin {
 	}
 
 	async loadSettings(): Promise<void> {
-		this.settings = Object.assign(
-			{},
-			DEFAULT_SETTINGS,
-			(await this.loadData()) as Partial<RunosStyleSettings> | null,
-		);
+		const raw = ((await this.loadData()) ?? {}) as Partial<RunosStyleSettings> &
+			Record<string, unknown>;
+		this.settings = {
+			...DEFAULT_SETTINGS,
+			...raw,
+			// 1.1.0 的单一颜色迁移到各级，缺失级别用默认值兜
+			blockStyles: ensureBlockStyles(raw),
+		};
 		this.settings.separator = normalizeSeparator(this.settings.separator);
 	}
 
@@ -122,18 +128,27 @@ export default class RunosStylePlugin extends Plugin {
 			this.settings.hideHeadingLabels,
 		);
 
-		// 标题块背景：颜色由「取色 + 不透明度」拼好后塞进 CSS 变量，样式表只管用
+		// 标题块背景：每级各自「取色 + 不透明度」拼好后塞进 CSS 变量，样式表只管用
 		document.body.classList.toggle(
 			"runos-hn-block",
 			this.settings.enableBlockBackground,
 		);
 		if (this.settings.enableBlockBackground) {
-			document.body.style.setProperty(
-				"--runos-hn-block-bg",
-				resolveBlockBackground(this.settings),
-			);
+			for (const level of HEADING_LEVELS) {
+				const style =
+					this.settings.blockStyles[String(level)] ??
+					defaultBlockStyle(level);
+				document.body.style.setProperty(
+					`--runos-hn-block-bg-${level}`,
+					resolveBlockBackground(style),
+				);
+			}
 		} else {
-			document.body.style.removeProperty("--runos-hn-block-bg");
+			for (const level of HEADING_LEVELS) {
+				document.body.style.removeProperty(
+					`--runos-hn-block-bg-${level}`,
+				);
+			}
 		}
 	}
 

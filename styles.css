@@ -57,22 +57,57 @@
    铺到整行 —— 阅读视图给块级 h1~h6，实时预览给 `.cm-line`。
    颜色来自 `--runos-hn-block-bg`（由「取色 + 不透明度」算好后写在 body 上）。
    --------------------------------------------------------------------------- */
-body.runos-hn-block .markdown-rendered :is(h1, h2, h3, h4, h5, h6) {
-	background-color: var(--runos-hn-block-bg, transparent);
+body.runos-hn-block .markdown-rendered :is(h1, h2, h3, h4, h5, h6),
+body.runos-hn-block
+	.markdown-source-view.mod-cm6.is-live-preview
+	.cm-line[class*="HyperMD-header"] {
 	padding: 0.12em 0.5em;
 	border-radius: var(--radius-s, 4px);
 	box-decoration-break: clone;
 	-webkit-box-decoration-break: clone;
 }
 
+/* 各级底色各取一个变量（设置 → 美化 → 标题 N） */
+body.runos-hn-block .markdown-rendered h1,
 body.runos-hn-block
 	.markdown-source-view.mod-cm6.is-live-preview
-	.cm-line[class*="HyperMD-header"] {
-	background-color: var(--runos-hn-block-bg, transparent);
-	padding: 0.12em 0.5em;
-	border-radius: var(--radius-s, 4px);
-	box-decoration-break: clone;
-	-webkit-box-decoration-break: clone;
+	.cm-line.HyperMD-header-1 {
+	background-color: var(--runos-hn-block-bg-1, transparent);
+}
+
+body.runos-hn-block .markdown-rendered h2,
+body.runos-hn-block
+	.markdown-source-view.mod-cm6.is-live-preview
+	.cm-line.HyperMD-header-2 {
+	background-color: var(--runos-hn-block-bg-2, transparent);
+}
+
+body.runos-hn-block .markdown-rendered h3,
+body.runos-hn-block
+	.markdown-source-view.mod-cm6.is-live-preview
+	.cm-line.HyperMD-header-3 {
+	background-color: var(--runos-hn-block-bg-3, transparent);
+}
+
+body.runos-hn-block .markdown-rendered h4,
+body.runos-hn-block
+	.markdown-source-view.mod-cm6.is-live-preview
+	.cm-line.HyperMD-header-4 {
+	background-color: var(--runos-hn-block-bg-4, transparent);
+}
+
+body.runos-hn-block .markdown-rendered h5,
+body.runos-hn-block
+	.markdown-source-view.mod-cm6.is-live-preview
+	.cm-line.HyperMD-header-5 {
+	background-color: var(--runos-hn-block-bg-5, transparent);
+}
+
+body.runos-hn-block .markdown-rendered h6,
+body.runos-hn-block
+	.markdown-source-view.mod-cm6.is-live-preview
+	.cm-line.HyperMD-header-6 {
+	background-color: var(--runos-hn-block-bg-6, transparent);
 }
 
 /* ---------------------------------------------------------------------------
