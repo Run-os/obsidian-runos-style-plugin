@@ -2,8 +2,6 @@ import Pickr from "@simonwep/pickr";
 import { Setting, SettingPage, setIcon } from "obsidian";
 
 import {
-	HEADING_LEVELS,
-	type HeadingBlockStyle,
 	type HeadingLevel,
 	defaultBlockStyle,
 	resolveBlockBackground,
@@ -14,16 +12,10 @@ type Theme = "light" | "dark";
 
 const THEME_LABEL: Record<Theme, string> = { light: "浅色", dark: "深色" };
 
-const GAP_MIN = 0;
-const GAP_MAX = 40;
-
 /** Pickr 的 `on()` 回调声明成 `Function`，这里只取用到的部分 */
 type PickerColor = { toHEXA(): { toString(): string } };
 
-/**
- * 取色浮层的中文文案。Pickr 默认是 Save / Cancel，这里对齐 Style Settings
- * 那套汉化后的样子。
- */
+/** 取色浮层的中文文案，对齐 Style Settings 那套汉化 */
 const PICKR_I18N: Record<string, string> = {
 	"btn:save": "保存",
 	"btn:cancel": "取消",
@@ -40,29 +32,23 @@ function normalizeHex(value: string): string {
 }
 
 /**
- * 「美化」二级页面。
+ * 「美化 → 标题 N」三级页面。
  *
- * 布局：
- *   块设置                      ← 分组标题
- *   块间距            [ 12 ]    ← 数字输入框
- *   ┌────────────────────────┐  ← 一张连续的卡片
- *   │ 块背景        [开关]    │
- *   │ 标题 1   [浅][深]      │
- *   │ 标题 2   [浅][深]      │
- *   │ …                      │
- *   └────────────────────────┘
- *
- * 标题行不折叠。点色块弹的是 Pickr —— Style Settings 内部打包的也是它
- * （`pcr-` 那套类名），所以饱和度面板、色相条、透明度条、HEXA/RGBA/HSLA
- * 切换、保存/取消都一致。
+ * 两级各一行：浅色主题 / 深色主题，右侧一个色块加一枚复位按钮。
+ * 点色块弹的是 Pickr —— Style Settings 内部打包的也是它（`pcr-` 那套类名），
+ * 所以饱和度面板、色相条、透明度条、HEXA/RGBA/HSLA 切换、保存/取消都一致。
  */
-export class BeautySettingPage extends SettingPage {
-	title = "美化";
+export class LevelColorPage extends SettingPage {
+	title: string;
 
 	private pickers: Pickr[] = [];
 
-	constructor(private readonly plugin: RunosStylePlugin) {
+	constructor(
+		private readonly plugin: RunosStylePlugin,
+		private readonly level: HeadingLevel,
+	) {
 		super();
+		this.title = `标题 ${level}`;
 	}
 
 	display(): void {
@@ -71,101 +57,36 @@ export class BeautySettingPage extends SettingPage {
 		containerEl.empty();
 		containerEl.addClass("runos-beauty");
 
-		new Setting(containerEl).setName("块设置").setHeading();
-
-		this.renderGapInput(containerEl);
-
-		// 开关和各级配色放进同一张卡片，视觉上是一整块
-		const card = containerEl.createDiv({ cls: "runos-card" });
-
-		new Setting(card)
-			.setName("块背景")
-			.setDesc(
-				"给标题整行铺一层底色。与主题自带的「hN 背景」不同：主题只给文字那一截上色，这里是整行（含行内留白与圆角）。",
-			)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.enableBlockBackground)
-					.onChange(async (value) => {
-						this.plugin.settings.enableBlockBackground = value;
-						await this.plugin.saveSettings();
-						this.display();
-					}),
-			);
-
-		// 关掉总开关时卡片里只剩开关本身，六组配色收起来
-		if (!this.plugin.settings.enableBlockBackground) return;
-
-		for (const level of HEADING_LEVELS) {
-			this.renderLevel(card, level);
-		}
+		this.renderThemeRow(containerEl, "light");
+		this.renderThemeRow(containerEl, "dark");
 	}
 
-	/** 块间距：数字输入框，失焦时把非法值回填成当前生效值 */
-	private renderGapInput(parent: HTMLElement): void {
-		new Setting(parent)
-			.setName("块间距")
-			.setDesc("相邻两个标题块之间的垂直间隙，单位 px。")
-			.addText((text) => {
-				text.inputEl.type = "number";
-				text.inputEl.min = String(GAP_MIN);
-				text.inputEl.max = String(GAP_MAX);
-				text.inputEl.step = "1";
-				text.inputEl.addClass("runos-gap-input");
-				text.setPlaceholder("12").setValue(String(this.blockGap()));
-
-				text.onChange((value) => {
-					const parsed = Number(value.trim());
-					if (!Number.isFinite(parsed) || value.trim() === "") return;
-					this.plugin.settings.blockGap = this.clampGap(parsed);
-					this.plugin.applyBeauty();
-					this.plugin.persistSoon();
-				});
-
-				text.inputEl.addEventListener("blur", () => {
-					text.setValue(String(this.blockGap()));
-				});
-			});
+	/** 页面被收起/设置窗关闭时，Pickr 的浮层挂在 body 上，得手动销毁 */
+	hide(): void {
+		this.destroyPickers();
+		super.hide();
 	}
 
-	private renderLevel(parent: HTMLElement, level: HeadingLevel): void {
-		const key = String(level);
+	private renderThemeRow(parent: HTMLElement, theme: Theme): void {
+		const key = String(this.level);
 		if (!this.plugin.settings.blockStyles[key]) {
-			this.plugin.settings.blockStyles[key] = defaultBlockStyle(level);
+			this.plugin.settings.blockStyles[key] = defaultBlockStyle(this.level);
 		}
 
 		const setting = new Setting(parent)
-			.setName(`标题 ${level}`)
-			.setDesc(this.defaultsDesc(defaultBlockStyle(level)));
-		setting.settingEl.addClass("runos-color-setting");
+			.setName(`${THEME_LABEL[theme]}主题`)
+			.setDesc(`默认: ${defaultBlockStyle(this.level)[theme]}`);
 		setting.controlEl.addClass("runos-color-group");
 
-		this.renderColorBox(setting.controlEl, level, "light");
-		this.renderColorBox(setting.controlEl, level, "dark");
-	}
-
-	/** 两行默认值，形态同 Style Settings 的描述区 */
-	private defaultsDesc(defaults: HeadingBlockStyle): DocumentFragment {
-		const frag = document.createDocumentFragment();
-		frag.append(`默认（浅色）: ${defaults.light}`);
-		frag.append(document.createElement("br"));
-		frag.append(`默认（深色）: ${defaults.dark}`);
-		return frag;
-	}
-
-	private renderColorBox(
-		parent: HTMLElement,
-		level: HeadingLevel,
-		theme: Theme,
-	): void {
-		const key = String(level);
-		const box = parent.createDiv({ cls: `runos-color-box is-${theme}` });
+		const box = setting.controlEl.createDiv({
+			cls: `runos-color-box is-${theme}`,
+		});
 
 		const swatch = box.createDiv({
 			cls: "runos-color-swatch",
 			attr: {
 				role: "button",
-				"aria-label": `标题 ${level} ${THEME_LABEL[theme]}底色`,
+				"aria-label": `标题 ${this.level} ${THEME_LABEL[theme]}底色`,
 			},
 		});
 
@@ -181,7 +102,7 @@ export class BeautySettingPage extends SettingPage {
 			resolveBlockBackground(this.plugin.settings.blockStyles[key][theme]),
 		);
 
-		// 懒创建：只有真的点过色块才实例化，避免六行各挂两个浮层
+		// 懒创建：只有真的点过色块才实例化
 		let picker: Pickr | null = null;
 		let before = "";
 
@@ -224,7 +145,7 @@ export class BeautySettingPage extends SettingPage {
 		setIcon(reset, "rotate-ccw");
 
 		reset.addEventListener("click", () => {
-			const fallback = defaultBlockStyle(level)[theme];
+			const fallback = defaultBlockStyle(this.level)[theme];
 			sync(fallback, true);
 			picker?.setColor(fallback, true);
 			swatch.style.setProperty("--pcr-color", resolveBlockBackground(fallback));
@@ -270,21 +191,5 @@ export class BeautySettingPage extends SettingPage {
 			}
 		}
 		this.pickers = [];
-	}
-
-	private blockGap(): number {
-		return this.clampGap(this.plugin.settings.blockGap);
-	}
-
-	private clampGap(value: number): number {
-		const raw = Number(value);
-		if (!Number.isFinite(raw)) return 12;
-		return Math.min(GAP_MAX, Math.max(GAP_MIN, Math.round(raw)));
-	}
-
-	/** 页面被收起/设置窗关闭时，Pickr 的浮层挂在 body 上，得手动销毁 */
-	hide(): void {
-		this.destroyPickers();
-		super.hide();
 	}
 }

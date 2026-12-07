@@ -1,8 +1,16 @@
 import { App, PluginSettingTab, type SettingDefinitionItem } from "obsidian";
 
-import { BeautySettingPage } from "./beauty-page";
-import { DEFAULT_BLOCK_STYLES, type HeadingBlockStyle } from "./block-style";
+import { LevelColorPage } from "./beauty-page";
+import {
+	DEFAULT_BLOCK_STYLES,
+	HEADING_LEVELS,
+	type HeadingBlockStyle,
+	defaultBlockStyle,
+} from "./block-style";
 import type RunosStylePlugin from "./main";
+
+const GAP_MIN = 0;
+const GAP_MAX = 40;
 
 export interface RunosStyleSettings {
 	/** 正文（阅读视图 + 实时预览）编号 */
@@ -143,9 +151,74 @@ export class RunosStyleSettingTab extends PluginSettingTab {
 				type: "page",
 				name: "美化",
 				desc: "标题整行背景块，h1~h6 分别配色",
-				page: () => new BeautySettingPage(this.plugin),
+				items: [
+					{
+						type: "group",
+						heading: "块设置",
+						items: [
+							{
+								name: "块间距",
+								desc: "相邻两个标题块之间的垂直间隙，单位 px（0~40）。",
+								render: (setting) => {
+									setting.addText((text) => {
+										text.inputEl.type = "number";
+										text.inputEl.min = String(GAP_MIN);
+										text.inputEl.max = String(GAP_MAX);
+										text.inputEl.step = "1";
+										text.inputEl.addClass("runos-gap-input");
+										text.setValue(String(this.clampGap()));
+
+										text.onChange((value) => {
+											const trimmed = value.trim();
+											if (trimmed === "") return;
+											const parsed = Number(trimmed);
+											if (!Number.isFinite(parsed)) return;
+											this.plugin.settings.blockGap = Math.min(
+												GAP_MAX,
+												Math.max(GAP_MIN, Math.round(parsed)),
+											);
+											this.plugin.applyBeauty();
+											this.plugin.persistSoon();
+										});
+
+										// 失焦时把非法/越界输入回填成当前生效值
+										text.inputEl.addEventListener("blur", () => {
+											text.setValue(String(this.clampGap()));
+										});
+									});
+								},
+							},
+							{
+								name: "块背景",
+								desc: "给标题整行铺一层底色。与主题自带的「hN 背景」不同：主题只给文字那一截上色，这里是整行（含行内留白与圆角）。",
+								control: {
+									type: "toggle",
+									key: "enableBlockBackground",
+									defaultValue: false,
+								},
+							},
+							...HEADING_LEVELS.map((level) => {
+								const defaults = defaultBlockStyle(level);
+								return {
+									name: `标题 ${level}`,
+									desc: `默认（浅色）: ${defaults.light}　默认（深色）: ${defaults.dark}`,
+									visible: () =>
+										this.plugin.settings.enableBlockBackground,
+									page: () => new LevelColorPage(this.plugin, level),
+								};
+							}),
+						],
+					},
+				],
 			},
 		];
+	}
+
+	/** 块间距：夹到 0~40，坏数据也不会让标题散架 */
+	private clampGap(): number {
+		const raw = Number(this.plugin.settings.blockGap);
+		if (!Number.isFinite(raw)) return 12;
+		return Math.min(GAP_MAX, Math.max(GAP_MIN, Math.round(raw)));
 	}
 
 	getControlValue(key: string): unknown {

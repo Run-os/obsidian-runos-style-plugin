@@ -176,24 +176,10 @@ body.runos-hn-hide-labels
 }
 
 /* ============================================================================
-   设置页「美化」——分组标题 + 数字输入框 + 一张连续卡片
-   卡片里依次是「块背景」开关和六个标题级配色，行间用 Obsidian 原生的
-   .setting-item 分隔线，不再折叠。
+   设置页「美化」——块间距的数字输入框
+   行样式与卡片都由 Obsidian 原生的 setting-item / group 提供，这里只调输入框。
    ========================================================================== */
-.runos-beauty .runos-card {
-	padding: 0 var(--size-4-3, 12px);
-	border: 1px solid var(--background-modifier-border);
-	border-radius: var(--radius-m, 8px);
-	background-color: var(--background-secondary);
-}
-
-/* 卡片首行不需要上分隔线 */
-.runos-beauty .runos-card > .setting-item:first-child {
-	border-top: none;
-}
-
-/* 块间距的数字输入框：窄一点、数字右对齐 */
-.runos-beauty .runos-gap-input {
+.runos-gap-input {
 	width: 6ch;
 	text-align: right;
 	font-variant-numeric: tabular-nums;
