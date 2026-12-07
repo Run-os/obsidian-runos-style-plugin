@@ -67,15 +67,13 @@
 | --- | --- | --- |
 | 块间距 | 数字输入框 | 0~40，相邻两个标题块之间的垂直间隙 |
 | 块背景 | 开关 | 给标题**整行**铺底色（阅读视图与实时预览一致）。关闭时下面六行隐藏 |
-| 标题 1~6 | 导航条目 | 点进去是独立页面，浅色 / 深色各一行，右侧色块 + 复位 |
+| 标题 1~6 | 导航条目 | 点进去是独立页面，浅色 / 深色各一行：原生取色器 + 不透明度 + 复位 |
 
-「标题 N」是 `type: "page"` 条目，子页面是自定义的 `SettingPage`（`LevelColorPage`），里面才放 Pickr 色块。**自定义 `SettingPage` 没有公开的导航 API**，所以「卡片里的可点击行」只能由声明式定义产生。
+「标题 N」是 `type: "page"` 条目，子页面是自定义的 `SettingPage`（`LevelColorPage`）。**自定义 `SettingPage` 没有公开的导航 API**，所以「卡片里的可点击行」只能由声明式定义产生。
 
-透明度写在 8 位 hex 的末两位（h1 ≈ 25% → h6 ≈ 10%）。深色/浅色两格分别作用于 `body.theme-dark` 与 `body.theme-light`。
+取色用的是 Obsidian **原生**的 `Setting.addColorPicker`（即 `<input type="color">`，弹系统色板 / 吸管）。它的值只有 `#rrggbb`、不带 alpha，所以透明度单独存成 8 位 hex 的末两位（h1 ≈ 25% → h6 ≈ 10%），由行内那个百分比输入框调节；两者拼成 `#rrggbbaa` 后写进 `body` 上的 CSS 变量。深色/浅色两行分别作用于 `body.theme-dark` 与 `body.theme-light`。
 
 块间距用的是**透明上下边框**（`border-block` + `background-clip: padding-box`），不是 `margin`：实时预览的 `.cm-line` 上 `margin` 不进 CodeMirror 的行高测量，会把光标和滚动位置算错。同时把标题自身的 `margin-block` 清零，否则阅读视图会叠加主题的 13px、而 h6 是 0，各级不等。
-
-点色块弹出的是 **Pickr 1.10.3**（nano 主题）——Style Settings 里那个取色浮层内部打包的也是它，所以色板、色相条、透明度条、HEXA/RGBA/HSLA 切换、保存/取消都一样。样式随插件 `styles.css` 注入，且所有选择器都加了 `.runos-picker` 前缀，不会干扰 Style Settings 自己的浮层。
 
 主题自带的「hN 背景」（Style Settings → 2.2.3 文内标题）在实时预览里只作用在行内 `span` 上，底色只包住文字；这里的块背景铺满整行，并带行内留白与圆角。
 

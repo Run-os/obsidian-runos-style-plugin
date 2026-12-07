@@ -185,48 +185,32 @@ body.runos-hn-hide-labels
 	font-variant-numeric: tabular-nums;
 }
 
-/* 取色控件：浅色 / 深色两格，每格 = 色块 + 复位，形态对齐 Style Settings
-   的 variable-themed-color。两格的底色固定为一浅一深，看透明色时也清楚。 */
+/* ============================================================================
+   取色行：原生 ColorComponent + 不透明度百分比 + 复位
+   「标题 N」子页面里一行一套，颜色来自 Obsidian 自己的 <input type="color">。
+   ========================================================================== */
 .runos-beauty .runos-color-group {
 	display: flex;
 	align-items: center;
 	gap: var(--size-4-1, 4px);
 }
 
-.runos-beauty .runos-color-box {
+.runos-beauty .runos-alpha {
 	display: flex;
 	align-items: center;
-	gap: 2px;
-	padding: 3px;
-	border-radius: var(--radius-m, 8px);
+	gap: 1px;
 }
 
-.runos-beauty .runos-color-box.is-light {
-	background-color: #e8e8e8;
+.runos-beauty .runos-alpha-input {
+	width: 5ch;
+	padding: 2px 4px;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
 }
 
-.runos-beauty .runos-color-box.is-dark {
-	background-color: #1a1a1a;
-}
-
-/* 色块本身：点开是 Pickr 浮层（下面第 6 节是它自带主题样式）。
-   Pickr 在 useAsButton 模式下只把当前色写成 --pcr-color，不画按钮，
-   所以背景得自己上；下面垫一层棋盘格，半透明时能看出浓淡。 */
-.runos-beauty .runos-color-swatch {
-	position: relative;
-	flex: 0 0 auto;
-	width: var(--swatch-width, 22px);
-	height: var(--swatch-height, 22px);
-	border-radius: var(--radius-s, 4px);
-	border: 1px solid var(--background-modifier-border);
-	cursor: pointer;
-	overflow: hidden;
-	background-image: linear-gradient(
-			var(--pcr-color, transparent),
-			var(--pcr-color, transparent)
-		),
-		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='%23888'/%3E%3Crect width='4' height='4' fill='%23bbb'/%3E%3Crect x='4' y='4' width='4' height='4' fill='%23bbb'/%3E%3C/svg%3E");
-	background-size: auto, 8px 8px;
+.runos-beauty .runos-alpha-unit {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller, 12px);
 }
 
 .runos-beauty .runos-color-reset {
@@ -239,14 +223,6 @@ body.runos-hn-hide-labels
 	color: var(--text-muted);
 }
 
-.runos-beauty .runos-color-box.is-light .runos-color-reset {
-	color: #5a5a5a;
-}
-
-.runos-beauty .runos-color-box.is-dark .runos-color-reset {
-	color: #b9b9b9;
-}
-
 .runos-beauty .runos-color-reset:hover {
 	background-color: var(--background-modifier-hover);
 }
@@ -255,6 +231,7 @@ body.runos-hn-hide-labels
 	width: var(--icon-s, 16px);
 	height: var(--icon-s, 16px);
 }
+
 
 /* 浅色 / 深色各一套变量：主题类变了就自动换，不用重算 JS */
 body.runos-hn-block {
@@ -273,18 +250,4 @@ body.runos-hn-block.theme-dark {
 	--runos-hn-block-bg-4: var(--runos-hn-block-dark-4, transparent);
 	--runos-hn-block-bg-5: var(--runos-hn-block-dark-5, transparent);
 	--runos-hn-block-bg-6: var(--runos-hn-block-dark-6, transparent);
-}
-
-/* ============================================================================
-   Pickr 1.10.3 nano 主题（MIT，https://github.com/simonwep/pickr）
-   Style Settings 那个取色浮层内部打包的也是 Pickr，这里用同一份主题，
-   保证色板、色相条、透明度条、HEXA/RGBA/HSLA 与保存/取消的形态一致。
-   所有选择器都加了 .runos-picker 限定，避免影响 Style Settings 自己的浮层。
-   ========================================================================== */
-/*! Pickr 1.10.3 MIT | https://github.com/simonwep/pickr */
-.runos-picker.pickr{position:relative;overflow:visible;transform:translateY(0)}.runos-picker.pickr *{box-sizing:border-box;outline:none;border:none;-webkit-appearance:none}.runos-picker.pickr .pcr-button::before{position:absolute;content:"";top:0;left:0;width:100%;height:100%;background:url('data:image/svg+xml;utf8, <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><path fill="white" d="M1,0H2V1H1V0ZM0,1H1V2H0V1Z"/><path fill="gray" d="M0,0H1V1H0V0ZM1,1H2V2H1V1Z"/></svg>');background-size:.5em;border-radius:.15em;z-index:-1}.runos-picker.pickr .pcr-button{position:relative;height:2em;width:2em;padding:.5em;cursor:pointer;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Roboto","Helvetica Neue",Arial,sans-serif;border-radius:.15em;background:url('data:image/svg+xml;utf8, <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50" stroke="%2342445A" stroke-width="5px" stroke-linecap="round"><path d="M45,45L5,5"></path><path d="M45,5L5,45"></path></svg>') no-repeat center;background-size:0;transition:all .3s}.runos-picker.pickr .pcr-button::before{z-index:initial}.runos-picker.pickr .pcr-button::after{position:absolute;content:"";top:0;left:0;height:100%;width:100%;transition:background .3s;background:var(--pcr-color);border-radius:.15em}.runos-picker.pickr .pcr-button.clear{background-size:70%}.runos-picker.pickr .pcr-button.clear::before{opacity:0}.runos-picker.pickr .pcr-button.clear:focus{box-shadow:0 0 0 1px hsla(0,0%,100%,.85),0 0 0 3px var(--pcr-color)}.runos-picker.pickr .pcr-button.disabled{cursor:not-allowed}.runos-picker.pickr *,.pcr-app.runos-picker *{box-sizing:border-box;outline:none;border:none;-webkit-appearance:none}.runos-picker.pickr input:focus,.runos-picker.pickr input.pcr-active,.runos-picker.pickr button:focus,.runos-picker.pickr button.pcr-active,.pcr-app.runos-picker input:focus,.pcr-app.runos-picker input.pcr-active,.pcr-app.runos-picker button:focus,.pcr-app.runos-picker button.pcr-active{box-shadow:0 0 0 1px hsla(0,0%,100%,.85),0 0 0 3px var(--pcr-color)}.runos-picker.pickr .pcr-palette,.runos-picker.pickr .pcr-slider,.pcr-app.runos-picker .pcr-palette,.pcr-app.runos-picker .pcr-slider{transition:box-shadow .3s}.runos-picker.pickr .pcr-palette:focus,.runos-picker.pickr .pcr-slider:focus,.pcr-app.runos-picker .pcr-palette:focus,.pcr-app.runos-picker .pcr-slider:focus{box-shadow:0 0 0 1px hsla(0,0%,100%,.85),0 0 0 3px rgba(0,0,0,.25)}.pcr-app.runos-picker{position:fixed;display:flex;flex-direction:column;z-index:10000;border-radius:.1em;background:#fff;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Roboto","Helvetica Neue",Arial,sans-serif;box-shadow:0 .15em 1.5em 0 rgba(0,0,0,.1),0 0 1em 0 rgba(0,0,0,.03);left:0;top:0}.pcr-app.runos-picker.visible{transition:opacity .3s;visibility:visible;opacity:1}.pcr-app.runos-picker .pcr-swatches{display:flex;flex-wrap:wrap;margin-top:.75em}.pcr-app.runos-picker .pcr-swatches.pcr-last{margin:0}@supports(display: grid){.pcr-app.runos-picker .pcr-swatches{display:grid;align-items:center;grid-template-columns:repeat(auto-fit, 1.75em)}}.pcr-app.runos-picker .pcr-swatches>button::before{position:absolute;content:"";top:0;left:0;width:100%;height:100%;background:url('data:image/svg+xml;utf8, <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><path fill="white" d="M1,0H2V1H1V0ZM0,1H1V2H0V1Z"/><path fill="gray" d="M0,0H1V1H0V0ZM1,1H2V2H1V1Z"/></svg>');background-size:6px;border-radius:.15em;z-index:-1}.pcr-app.runos-picker .pcr-swatches>button{font-size:1em;position:relative;width:calc(1.75em - 5px);height:calc(1.75em - 5px);border-radius:.15em;cursor:pointer;margin:2.5px;flex-shrink:0;justify-self:center;transition:all .15s;overflow:hidden;background:rgba(0,0,0,0);z-index:1}.pcr-app.runos-picker .pcr-swatches>button::after{content:"";position:absolute;top:0;left:0;width:100%;height:100%;background:var(--pcr-color);border:1px solid rgba(0,0,0,.05);border-radius:.15em;box-sizing:border-box}.pcr-app.runos-picker .pcr-swatches>button:hover{filter:brightness(1.05)}.pcr-app.runos-picker .pcr-swatches>button:not(.pcr-active){box-shadow:none}.pcr-app.runos-picker .pcr-interaction{display:flex;flex-wrap:wrap;align-items:center;margin:0 -0.2em 0 -0.2em}.pcr-app.runos-picker .pcr-interaction>*{margin:0 .2em}.pcr-app.runos-picker .pcr-interaction input{letter-spacing:.07em;font-size:.75em;text-align:center;cursor:pointer;color:#75797e;background:#f1f3f4;border-radius:.15em;transition:all .15s;padding:.45em .5em;margin-top:.75em}.pcr-app.runos-picker .pcr-interaction input:hover{filter:brightness(0.975)}.pcr-app.runos-picker .pcr-interaction input:focus{box-shadow:0 0 0 1px hsla(0,0%,100%,.85),0 0 0 3px rgba(66,133,244,.75)}.pcr-app.runos-picker .pcr-interaction .pcr-result{color:#75797e;text-align:left;flex:1 1 8em;min-width:8em;transition:all .2s;border-radius:.15em;background:#f1f3f4;cursor:text}.pcr-app.runos-picker .pcr-interaction .pcr-result::selection{background:#4285f4;color:#fff}.pcr-app.runos-picker .pcr-interaction .pcr-type.active{color:#fff;background:#4285f4}.pcr-app.runos-picker .pcr-interaction .pcr-save,.pcr-app.runos-picker .pcr-interaction .pcr-cancel,.pcr-app.runos-picker .pcr-interaction .pcr-clear{color:#fff;width:auto}.pcr-app.runos-picker .pcr-interaction .pcr-save,.pcr-app.runos-picker .pcr-interaction .pcr-cancel,.pcr-app.runos-picker .pcr-interaction .pcr-clear{color:#fff}.pcr-app.runos-picker .pcr-interaction .pcr-save:hover,.pcr-app.runos-picker .pcr-interaction .pcr-cancel:hover,.pcr-app.runos-picker .pcr-interaction .pcr-clear:hover{filter:brightness(0.925)}.pcr-app.runos-picker .pcr-interaction .pcr-save{background:#4285f4}.pcr-app.runos-picker .pcr-interaction .pcr-clear,.pcr-app.runos-picker .pcr-interaction .pcr-cancel{background:#f44250}.pcr-app.runos-picker .pcr-interaction .pcr-clear:focus,.pcr-app.runos-picker .pcr-interaction .pcr-cancel:focus{box-shadow:0 0 0 1px hsla(0,0%,100%,.85),0 0 0 3px rgba(244,66,80,.75)}.pcr-app.runos-picker .pcr-selection .pcr-picker{position:absolute;height:18px;width:18px;border:2px solid #fff;border-radius:100%;user-select:none}.pcr-app.runos-picker .pcr-selection .pcr-color-palette,.pcr-app.runos-picker .pcr-selection .pcr-color-chooser,.pcr-app.runos-picker .pcr-selection .pcr-color-opacity{position:relative;user-select:none;display:flex;flex-direction:column;cursor:grab}.pcr-app.runos-picker .pcr-selection .pcr-color-palette:active,.pcr-app.runos-picker .pcr-selection .pcr-color-chooser:active,.pcr-app.runos-picker .pcr-selection .pcr-color-opacity:active{cursor:grabbing}.pcr-app.runos-picker[data-theme=nano]{width:14.25em;max-width:95vw}.pcr-app.runos-picker[data-theme=nano] .pcr-swatches{margin-top:.6em;padding:0 .6em}.pcr-app.runos-picker[data-theme=nano] .pcr-interaction{padding:0 .6em .6em .6em}.pcr-app.runos-picker[data-theme=nano] .pcr-selection{display:grid;grid-gap:.6em;grid-template-columns:1fr 4fr;grid-template-rows:5fr auto auto;align-items:center;height:10.5em;width:100%;align-self:flex-start}.pcr-app.runos-picker[data-theme=nano] .pcr-selection .pcr-color-preview{grid-area:2/1/4/1;height:100%;width:100%;display:flex;flex-direction:row;justify-content:center;margin-left:.6em}.pcr-app.runos-picker[data-theme=nano] .pcr-selection .pcr-color-preview .pcr-last-color{display:none}.pcr-app.runos-picker[data-theme=nano] .pcr-selection .pcr-color-preview .pcr-current-color::before{position:absolute;content:"";top:0;left:0;width:100%;height:100%;background:url('data:image/svg+xml;utf8, <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><path fill="white" d="M1,0H2V1H1V0ZM0,1H1V2H0V1Z"/><path fill="gray" d="M0,0H1V1H0V0ZM1,1H2V2H1V1Z"/></svg>');background-size:.5em;border-radius:.15em;z-index:-1}.pcr-app.runos-picker[data-theme=nano] .pcr-selection .pcr-color-preview .pcr-current-color{position:relative;background:var(--pcr-color);width:2em;height:2em;border-radius:50em;overflow:hidden}.pcr-app.runos-picker[data-theme=nano] .pcr-selection .pcr-color-palette{grid-area:1/1/2/3;width:100%;height:100%;z-index:1}.pcr-app.runos-picker[data-theme=nano] .pcr-selection .pcr-color-palette .pcr-palette{border-radius:.15em}.pcr-app.runos-picker[data-theme=nano] .pcr-selection .pcr-color-palette .pcr-palette::before{position:absolute;content:"";top:0;left:0;width:100%;height:100%;background:url('data:image/svg+xml;utf8, <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><path fill="white" d="M1,0H2V1H1V0ZM0,1H1V2H0V1Z"/><path fill="gray" d="M0,0H1V1H0V0ZM1,1H2V2H1V1Z"/></svg>');background-size:.5em;border-radius:.15em;z-index:-1}.pcr-app.runos-picker[data-theme=nano] .pcr-selection .pcr-color-palette .pcr-palette{width:100%;height:100%}.pcr-app.runos-picker[data-theme=nano] .pcr-selection .pcr-color-chooser{grid-area:2/2/2/2}.pcr-app.runos-picker[data-theme=nano] .pcr-selection .pcr-color-opacity{grid-area:3/2/3/2}.pcr-app.runos-picker[data-theme=nano] .pcr-selection .pcr-color-chooser,.pcr-app.runos-picker[data-theme=nano] .pcr-selection .pcr-color-opacity{height:.5em;margin:0 .6em}.pcr-app.runos-picker[data-theme=nano] .pcr-selection .pcr-color-chooser .pcr-picker,.pcr-app.runos-picker[data-theme=nano] .pcr-selection .pcr-color-opacity .pcr-picker{top:50%;transform:translateY(-50%)}.pcr-app.runos-picker[data-theme=nano] .pcr-selection .pcr-color-chooser .pcr-slider,.pcr-app.runos-picker[data-theme=nano] .pcr-selection .pcr-color-opacity .pcr-slider{flex-grow:1;border-radius:50em}.pcr-app.runos-picker[data-theme=nano] .pcr-selection .pcr-color-chooser .pcr-slider{background:linear-gradient(to right, hsl(0, 100%, 50%), hsl(60, 100%, 50%), hsl(120, 100%, 50%), hsl(180, 100%, 50%), hsl(240, 100%, 50%), hsl(300, 100%, 50%), hsl(0, 100%, 50%))}.pcr-app.runos-picker[data-theme=nano] .pcr-selection .pcr-color-opacity .pcr-slider{background:linear-gradient(to right, transparent, black),url('data:image/svg+xml;utf8, <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><path fill="white" d="M1,0H2V1H1V0ZM0,1H1V2H0V1Z"/><path fill="gray" d="M0,0H1V1H0V0ZM1,1H2V2H1V1Z"/></svg>');background-size:100%,.25em}
-
-/* 浮层字体跟随界面字体（Pickr 主题里写死的是系统字体栈） */
-.pcr-app.runos-picker {
-	font-family: var(--font-interface);
 }

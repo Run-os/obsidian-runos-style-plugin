@@ -1,10 +1,11 @@
-import Pickr from "@simonwep/pickr";
-import { Setting, SettingPage, setIcon } from "obsidian";
+import { type ColorComponent, Setting, SettingPage, setIcon } from "obsidian";
 
 import {
 	type HeadingLevel,
+	alphaByte,
 	defaultBlockStyle,
-	resolveBlockBackground,
+	parseHexColor,
+	toHex6,
 } from "./block-style";
 import type RunosStylePlugin from "./main";
 
@@ -12,36 +13,30 @@ type Theme = "light" | "dark";
 
 const THEME_LABEL: Record<Theme, string> = { light: "浅色", dark: "深色" };
 
-/** Pickr 的 `on()` 回调声明成 `Function`，这里只取用到的部分 */
-type PickerColor = { toHEXA(): { toString(): string } };
+/** `#rrggbbaa` 里的 alpha 字节 → 0~100 的百分比 */
+function alphaPercent(hex: string): number {
+	const parsed = parseHexColor(hex);
+	return Math.round((parsed?.a ?? 1) * 100);
+}
 
-/** 取色浮层的中文文案，对齐 Style Settings 那套汉化 */
-const PICKR_I18N: Record<string, string> = {
-	"btn:save": "保存",
-	"btn:cancel": "取消",
-	"aria:btn:save": "保存并关闭",
-	"aria:btn:cancel": "取消并关闭",
-	"aria:input": "颜色值",
-};
-
-/** 统一成小写 `#rrggbb` / `#rrggbbaa`，和默认值格式一致 */
-function normalizeHex(value: string): string {
-	const trimmed = value.trim().toLowerCase();
-	if (!trimmed.startsWith("#")) return `#${trimmed}`;
-	return trimmed;
+/** 0~100 的百分比 → 两位十六进制的 alpha */
+function percentToAlphaByte(percent: number): string {
+	const clamped = Math.min(100, Math.max(0, Math.round(percent)));
+	return Math.round((clamped / 100) * 255)
+		.toString(16)
+		.padStart(2, "0");
 }
 
 /**
  * 「美化 → 标题 N」三级页面。
  *
- * 两级各一行：浅色主题 / 深色主题，右侧一个色块加一枚复位按钮。
- * 点色块弹的是 Pickr —— Style Settings 内部打包的也是它（`pcr-` 那套类名），
- * 所以饱和度面板、色相条、透明度条、HEXA/RGBA/HSLA 切换、保存/取消都一致。
+ * 两级各一行：浅色主题 / 深色主题。右侧用 Obsidian **原生**的
+ * `addColorPicker`（即 `<input type="color">`，弹系统色板）+ 一个不透明度
+ * 输入框 + 复位。原生取色器只给 `#rrggbb`，透明度单独存，最终拼成
+ * 8 位 hex `#rrggbbaa`，和主题那边的写法一致。
  */
 export class LevelColorPage extends SettingPage {
 	title: string;
-
-	private pickers: Pickr[] = [];
 
 	constructor(
 		private readonly plugin: RunosStylePlugin,
@@ -53,7 +48,6 @@ export class LevelColorPage extends SettingPage {
 
 	display(): void {
 		const { containerEl } = this;
-		this.destroyPickers();
 		containerEl.empty();
 		containerEl.addClass("runos-beauty");
 
@@ -61,135 +55,69 @@ export class LevelColorPage extends SettingPage {
 		this.renderThemeRow(containerEl, "dark");
 	}
 
-	/** 页面被收起/设置窗关闭时，Pickr 的浮层挂在 body 上，得手动销毁 */
-	hide(): void {
-		this.destroyPickers();
-		super.hide();
-	}
-
 	private renderThemeRow(parent: HTMLElement, theme: Theme): void {
 		const key = String(this.level);
+		const fallback = defaultBlockStyle(this.level)[theme];
 		if (!this.plugin.settings.blockStyles[key]) {
 			this.plugin.settings.blockStyles[key] = defaultBlockStyle(this.level);
 		}
 
 		const setting = new Setting(parent)
 			.setName(`${THEME_LABEL[theme]}主题`)
-			.setDesc(`默认: ${defaultBlockStyle(this.level)[theme]}`);
+			.setDesc(`默认: ${fallback}`);
 		setting.controlEl.addClass("runos-color-group");
 
-		const box = setting.controlEl.createDiv({
-			cls: `runos-color-box is-${theme}`,
-		});
-
-		const swatch = box.createDiv({
-			cls: "runos-color-swatch",
-			attr: {
-				role: "button",
-				"aria-label": `标题 ${this.level} ${THEME_LABEL[theme]}底色`,
-			},
-		});
-
-		const sync = (value: string, persist: boolean) => {
+		const current = () => this.plugin.settings.blockStyles[key][theme];
+		const commit = (value: string) => {
 			this.plugin.settings.blockStyles[key][theme] = value;
 			this.plugin.applyBeauty();
-			if (persist) this.plugin.persistSoon();
+			this.plugin.persistSoon();
 		};
 
-		// Pickr 创建前先手工铺个色，让用户没点开也知道当前值
-		swatch.style.setProperty(
-			"--pcr-color",
-			resolveBlockBackground(this.plugin.settings.blockStyles[key][theme]),
-		);
-
-		// 懒创建：只有真的点过色块才实例化
-		let picker: Pickr | null = null;
-		let before = "";
-
-		swatch.addEventListener("click", () => {
-			if (picker) return;
-			before = this.plugin.settings.blockStyles[key][theme];
-			picker = this.createPicker(swatch, before);
-			this.pickers.push(picker);
-
-			picker.on("show", () => {
-				before = this.plugin.settings.blockStyles[key][theme];
+		// 颜色：宿主原生的取色组件（系统色板 / 吸管）
+		let picker: ColorComponent | null = null;
+		setting.addColorPicker((component) => {
+			picker = component;
+			component.setValue(toHex6(current())).onChange((value) => {
+				commit(`${toHex6(value)}${alphaByte(current())}`);
 			});
-			picker.on("change", (color: PickerColor | null) => {
-				if (!color) return;
-				sync(normalizeHex(color.toHEXA().toString()), false);
-			});
-			picker.on("save", (color: PickerColor | null, instance: Pickr) => {
-				const value = color
-					? normalizeHex(color.toHEXA().toString())
-					: this.plugin.settings.blockStyles[key][theme];
-				sync(value, false);
-				this.plugin.persistNow();
-				instance.hide();
-			});
-			picker.on("cancel", (_color: PickerColor | null, instance: Pickr) => {
-				sync(before, false);
-				instance.setColor(before, true);
-				instance.hide();
-			});
-
-			// Pickr 的 DOM 是在下一帧才挂到 body 上，首次打开等 init 再说；
-			// 同一次 click 里后注册的监听也不会再触发，只能自己开
-			picker.on("init", (instance: Pickr) => instance.show());
 		});
 
-		const reset = box.createDiv({
+		// 不透明度：原生取色器不带 alpha，单独一个百分比输入
+		const alphaWrap = setting.controlEl.createDiv({ cls: "runos-alpha" });
+		const alphaInput = alphaWrap.createEl("input", {
+			cls: "runos-alpha-input",
+			attr: {
+				type: "number",
+				min: "0",
+				max: "100",
+				step: "1",
+				"aria-label": `${THEME_LABEL[theme]}主题不透明度`,
+			},
+		});
+		alphaInput.value = String(alphaPercent(current()));
+		alphaWrap.createSpan({ cls: "runos-alpha-unit", text: "%" });
+
+		alphaInput.addEventListener("input", () => {
+			if (alphaInput.value.trim() === "") return;
+			const percent = Number(alphaInput.value);
+			if (!Number.isFinite(percent)) return;
+			commit(`${toHex6(current())}${percentToAlphaByte(percent)}`);
+		});
+		alphaInput.addEventListener("blur", () => {
+			alphaInput.value = String(alphaPercent(current()));
+		});
+
+		// 复位
+		const reset = setting.controlEl.createDiv({
 			cls: "clickable-icon runos-color-reset",
 			attr: { "aria-label": `恢复默认（${THEME_LABEL[theme]}）` },
 		});
 		setIcon(reset, "rotate-ccw");
-
 		reset.addEventListener("click", () => {
-			const fallback = defaultBlockStyle(this.level)[theme];
-			sync(fallback, true);
-			picker?.setColor(fallback, true);
-			swatch.style.setProperty("--pcr-color", resolveBlockBackground(fallback));
+			commit(fallback);
+			picker?.setValue(toHex6(fallback));
+			alphaInput.value = String(alphaPercent(fallback));
 		});
-	}
-
-	private createPicker(el: HTMLElement, initial: string): Pickr {
-		return Pickr.create({
-			el,
-			theme: "nano",
-			// styles.css 里的 Pickr 主题都限定在这个类下，不碰 Style Settings 的浮层
-			appClass: "runos-picker",
-			useAsButton: true,
-			default: initial,
-			defaultRepresentation: "HEXA",
-			comparison: false,
-			swatches: [],
-			components: {
-				preview: true,
-				opacity: true,
-				hue: true,
-				interaction: {
-					hex: true,
-					rgba: true,
-					hsla: true,
-					hsva: false,
-					input: true,
-					save: true,
-					cancel: true,
-					clear: false,
-				},
-			},
-			i18n: PICKR_I18N,
-		});
-	}
-
-	private destroyPickers(): void {
-		for (const picker of this.pickers) {
-			try {
-				picker.destroyAndRemove();
-			} catch {
-				// 宿主已经把那块 DOM 拆掉了，忽略
-			}
-		}
-		this.pickers = [];
 	}
 }
