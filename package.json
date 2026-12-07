@@ -1,0 +1,27 @@
+{
+  "name": "runos-style",
+  "version": "1.0.0",
+  "description": "Obsidian 标题多级编号：正文（阅读视图 / 实时预览）与大纲面板同步显示序号。",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "typecheck": "tsc --noEmit --skipLibCheck",
+    "build": "npm run typecheck && node esbuild.config.mjs production"
+  },
+  "keywords": [
+    "obsidian",
+    "obsidian-plugin",
+    "heading",
+    "numbering",
+    "outline"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "@codemirror/language": "^6.13.1",
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.24.2",
+    "obsidian": "latest",
+    "typescript": "^5.7.2"
+  }
+}

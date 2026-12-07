@@ -1,0 +1,139 @@
+import type { EditorView } from "@codemirror/view";
+import { MarkdownView, Plugin } from "obsidian";
+
+import { forceRenumber, headingNumberingExtension } from "./editor";
+import { clearOutlines, refreshOutlines } from "./outline";
+import { clearRendered, refreshRendered } from "./rendered";
+import {
+	DEFAULT_SETTINGS,
+	type RunosStyleSettings,
+	RunosStyleSettingTab,
+	normalizeSeparator,
+} from "./settings";
+
+/** 阅读视图的重渲染不给插件发事件，靠 DOM 观察兜底；合并成一次刷新 */
+const REFRESH_DEBOUNCE_MS = 200;
+
+export default class RunosStylePlugin extends Plugin {
+	settings: RunosStyleSettings = { ...DEFAULT_SETTINGS };
+
+	private observer: MutationObserver | null = null;
+	private refreshTimer: number | null = null;
+
+	async onload(): Promise<void> {
+		await this.loadSettings();
+		this.applyBodyClasses();
+
+		this.registerEditorExtension(
+			headingNumberingExtension(() => ({
+				enabled: this.settings.enableBody,
+				separator: this.settings.separator,
+			})),
+		);
+
+		this.addSettingTab(new RunosStyleSettingTab(this.app, this));
+
+		this.registerEvent(
+			this.app.workspace.on("layout-change", () => this.scheduleRefresh()),
+		);
+		this.registerEvent(
+			this.app.workspace.on("active-leaf-change", () =>
+				this.scheduleRefresh(),
+			),
+		);
+		this.registerEvent(
+			this.app.workspace.on("file-open", () => this.scheduleRefresh()),
+		);
+		this.registerEvent(
+			this.app.metadataCache.on("changed", () => this.scheduleRefresh()),
+		);
+
+		this.observer = new MutationObserver(() => this.scheduleRefresh());
+		this.register(() => this.disposeObserver());
+
+		this.app.workspace.onLayoutReady(() => {
+			// 只看结构变化：我们写 data-hn 属于属性变化，不会自激
+			this.observer?.observe(document.body, {
+				childList: true,
+				subtree: true,
+			});
+			this.refresh();
+		});
+	}
+
+	onunload(): void {
+		this.disposeObserver();
+		if (this.refreshTimer !== null) {
+			window.clearTimeout(this.refreshTimer);
+			this.refreshTimer = null;
+		}
+		clearRendered();
+		clearOutlines(this.app);
+	}
+
+	async loadSettings(): Promise<void> {
+		this.settings = Object.assign(
+			{},
+			DEFAULT_SETTINGS,
+			(await this.loadData()) as Partial<RunosStyleSettings> | null,
+		);
+		this.settings.separator = normalizeSeparator(this.settings.separator);
+	}
+
+	async saveSettings(): Promise<void> {
+		this.settings.separator = normalizeSeparator(this.settings.separator);
+		await this.saveData(this.settings);
+		this.applyBodyClasses();
+		this.renumberEditors();
+		this.refresh();
+	}
+
+	/** 全量重算：正文容器 + 大纲面板 */
+	refresh(): void {
+		if (this.settings.enableBody) {
+			refreshRendered(this.settings.separator);
+		} else {
+			clearRendered();
+		}
+
+		if (this.settings.enableOutline) {
+			refreshOutlines(this.app, this.settings.separator);
+		} else {
+			clearOutlines(this.app);
+		}
+	}
+
+	private scheduleRefresh(): void {
+		if (this.refreshTimer !== null) window.clearTimeout(this.refreshTimer);
+		this.refreshTimer = window.setTimeout(() => {
+			this.refreshTimer = null;
+			this.refresh();
+		}, REFRESH_DEBOUNCE_MS);
+	}
+
+	private applyBodyClasses(): void {
+		document.body.classList.toggle(
+			"runos-hn-weak",
+			this.settings.weakColor,
+		);
+		document.body.classList.toggle(
+			"runos-hn-hide-labels",
+			this.settings.hideHeadingLabels,
+		);
+	}
+
+	/** 改分隔符后，实时预览需要重算装饰（文档没变，CodeMirror 不会自己刷新） */
+	private renumberEditors(): void {
+		for (const leaf of this.app.workspace.getLeavesOfType("markdown")) {
+			const view = leaf.view;
+			if (!(view instanceof MarkdownView)) continue;
+			const cm = (view.editor as unknown as { cm?: EditorView }).cm;
+			cm?.dispatch({ effects: forceRenumber.of(null) });
+		}
+	}
+
+	private disposeObserver(): void {
+		this.observer?.disconnect();
+		this.observer = null;
+	}
+}

@@ -1,0 +1,90 @@
+/* ============================================================================
+   Runos Style — 标题多级编号
+   ----------------------------------------------------------------------------
+   序号由插件算好（见 src/numbering.ts），写进元素上的 data-hn，这里只负责
+   显示。CSS 不再做计数，因此父级归零、嵌入笔记重新起算这些逻辑全在 JS 里，
+   不受 Chromium 对 counter-reset 作用域的改动影响。
+   ========================================================================== */
+
+/* ---------------------------------------------------------------------------
+   1. 序号本体
+   阅读视图 / 嵌入笔记 / Canvas 卡片（.markdown-rendered）、实时预览标题行、
+   大纲面板条目，三处共用一套样式。
+   --------------------------------------------------------------------------- */
+.markdown-rendered :is(h1, h2, h3, h4, h5, h6)[data-hn]::before,
+.markdown-source-view.mod-cm6.is-live-preview .cm-line[data-hn]::before,
+.tree-item-inner[data-hn]::before {
+	content: attr(data-hn) " ";
+
+	/* 防主题抢占：Blue Topaz 等把 h1:hover::before 用来画「H1」小标签，
+	   与序号共用同一个伪元素。统一重置为「纯内联文本」，标题本体的字号 /
+	   颜色 / 字重 / 行高 / 间距不受影响。 */
+	position: static !important;
+	float: none !important;
+	top: auto !important;
+	right: auto !important;
+	bottom: auto !important;
+	left: auto !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	width: auto !important;
+	height: auto !important;
+	background: none !important;
+	font-size: inherit !important;
+	font-weight: inherit !important;
+	line-height: inherit !important;
+}
+
+/* ---------------------------------------------------------------------------
+   2. 序号弱化（设置项「序号弱化」打开时挂在 body 上）
+   --------------------------------------------------------------------------- */
+body.runos-hn-weak .markdown-rendered :is(h1, h2, h3, h4, h5, h6)[data-hn]::before,
+body.runos-hn-weak
+	.markdown-source-view.mod-cm6.is-live-preview
+	.cm-line[data-hn]::before,
+body.runos-hn-weak .tree-item-inner[data-hn]::before {
+	color: var(--text-faint);
+	font-weight: var(--font-normal, normal);
+}
+
+/* ---------------------------------------------------------------------------
+   3. 隐藏编辑视图标题行里的 H1~H6 级标签（设置项「隐藏 H1~H6 标签」）
+   Blue Topaz 的 clutter-free-headings 会在 span.cm-header-N::before 画出
+   「H3」之类的小标记，与序号叠在一起变成「0.0.1 H3 标题」。
+   只清标题行内的这个标记，不影响源码模式与折叠图标。
+   --------------------------------------------------------------------------- */
+body.runos-hn-hide-labels
+	.markdown-source-view.mod-cm6.is-live-preview
+	.cm-line[class*="HyperMD-header"]
+	:is(
+		.cm-header-1,
+		.cm-header-2,
+		.cm-header-3,
+		.cm-header-4,
+		.cm-header-5,
+		.cm-header-6
+	)::before {
+	content: none !important;
+	display: none !important;
+}
+
+/* ---------------------------------------------------------------------------
+   4. 大纲面板
+   条目文本本身用 text-overflow 截断，序号跟着文字一起裁切即可；
+   这里只保证序号不参与 flex 拉伸、不被压成换行。
+   --------------------------------------------------------------------------- */
+.tree-item-inner[data-hn] {
+	white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------------------
+   5. 打印 / 导出 PDF
+   序号是伪元素，默认就会输出；这里只需要保证不被主题的 print 样式隐藏。
+   --------------------------------------------------------------------------- */
+@media print {
+	.markdown-rendered :is(h1, h2, h3, h4, h5, h6)[data-hn]::before {
+		content: attr(data-hn) " " !important;
+	}
+}

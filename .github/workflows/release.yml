@@ -1,0 +1,82 @@
+name: Release plugin
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+# 同一分支只允许一个发布任务，避免重复建同名 Release
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: check manifest
+        id: meta
+        run: |
+          node <<'EOF'
+          const fs = require("fs");
+          const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
+          const versions = JSON.parse(fs.readFileSync("versions.json", "utf8"));
+          if (!/^\d+\.\d+\.\d+$/.test(manifest.version)) {
+            console.error("manifest.json 的 version 必须是 x.y.z，不能带 v");
+            process.exit(1);
+          }
+          for (const name of ["styles.css"]) {
+            if (!fs.existsSync(name)) {
+              console.error("缺少 " + name);
+              process.exit(1);
+            }
+          }
+          if (versions[manifest.version] !== manifest.minAppVersion) {
+            console.error(
+              'versions.json 需要包含 "' + manifest.version + '": "' + manifest.minAppVersion + '"'
+            );
+            process.exit(1);
+          }
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, "version=" + manifest.version + "\n");
+          EOF
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: pack
+        run: |
+          test -s main.js
+          mkdir -p dist/runos-style
+          cp main.js manifest.json styles.css dist/runos-style/
+          cd dist
+          zip -r "runos-style-${{ steps.meta.outputs.version }}.zip" runos-style
+
+      - name: publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${{ steps.meta.outputs.version }}"
+          notes="Obsidian 插件 Runos Style ${version}。
+
+          把 main.js、manifest.json、styles.css 放到库的 .obsidian/plugins/runos-style/。
+          也可以解压 runos-style-${version}.zip，里面的 runos-style 目录就是插件目录。"
+          gh release delete "$version" --yes --cleanup-tag || true
+          gh release create "$version" \
+            main.js \
+            manifest.json \
+            styles.css \
+            "dist/runos-style-${version}.zip" \
+            --target "$GITHUB_SHA" \
+            --title "$version" \
+            --notes "$notes" \
+            --latest

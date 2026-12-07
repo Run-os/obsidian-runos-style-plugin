@@ -1,1 +1,7 @@
+node_modules/
+main.js
+main.js.map
+data.json
+*.zip
 .workbuddy/
+.DS_Store
