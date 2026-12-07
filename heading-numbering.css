@@ -1,0 +1,202 @@
+/* ============================================================================
+   heading-numbering.css
+   ----------------------------------------------------------------------------
+   用途：为 Obsidian 正文标题自动添加多级序号。纯 CSS，不改动任何 .md 文件。
+   编号规则：严格按 h1 ~ h6 的级别嵌套，父级出现时其所有子级归零。
+
+     h1  ->  1
+     h2  ->  1.1
+     h3  ->  1.1.1
+     h4  ->  1.1.1.1
+     h5  ->  1.1.1.1.1
+     h6  ->  1.1.1.1.1.1
+
+   分隔符用英文句点，序号与标题文字之间空一格，序号末尾不加点。
+   ----------------------------------------------------------------------------
+   启用：设置 -> 外观 -> CSS 代码片段 -> 点击「重载」-> 打开 heading-numbering
+   停用：关闭开关即可，序号立即消失，笔记内容不受任何影响。
+   ----------------------------------------------------------------------------
+   注意：本片段按「h 级别」编号，不按「实际嵌套关系」编号。
+        跳级（h2 后直接 h4）会补 0，如 1.2.0.1；
+        文档不以 h1 开头时首段为 0，如 0.1。详见随附说明。
+   ========================================================================== */
+
+
+/* ---------------------------------------------------------------------------
+   1. 计数器初始化
+   每个正文渲染容器各自从 0 开始，因此多篇笔记互不干扰。
+   --------------------------------------------------------------------------- */
+.markdown-preview-view,
+.markdown-rendered,
+.markdown-source-view.mod-cm6.is-live-preview .cm-content {
+  counter-reset: hn1 hn2 hn3 hn4 hn5 hn6;
+}
+
+/* 嵌入的笔记 / Canvas 卡片内部重新起算，不继承外层序号 */
+.markdown-embed .markdown-rendered,
+.canvas-node .markdown-rendered,
+.canvas-node-content .markdown-preview-view {
+  counter-reset: hn1 hn2 hn3 hn4 hn5 hn6;
+}
+
+
+/* ---------------------------------------------------------------------------
+   2. 防主题抢占（必要，勿删）
+   Blue Topaz 等主题在 h1:hover::before 里画 "H1" 小标签，与序号共用同一个
+   伪元素。若不处理，鼠标悬停时序号会被替换成 "H1" 并跳到标题左侧。
+   下面把 ::before 统一重置为「纯内联文本」，不影响标题本身的字号 / 颜色 /
+   字重 / 行高 / 间距。
+   --------------------------------------------------------------------------- */
+:is(.markdown-preview-view, .markdown-rendered) :is(h1, h2, h3, h4, h5, h6)::before,
+.markdown-source-view.mod-cm6.is-live-preview :is(.HyperMD-header-1, .HyperMD-header-2, .HyperMD-header-3, .HyperMD-header-4, .HyperMD-header-5, .HyperMD-header-6)::before {
+  position: static !important;
+  float: none !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  background: none !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+  line-height: inherit !important;
+}
+
+
+/* ---------------------------------------------------------------------------
+   3. 阅读视图 / 渲染区域（Reading View 与所有 .markdown-rendered 容器）
+   --------------------------------------------------------------------------- */
+
+/* 3.1 父级归零：出现 hN 时，把比它更深的所有计数器清零
+   这里必须用 counter-set 而不是 counter-reset：
+   Chromium 新版把 counter-reset 的作用域收窄为元素子树，平级兄弟之间
+   不再继承重置，会导致计数器一路累加、编号完全错乱。
+   counter-set 直接改写当前作用域内计数器的值，平级标题才有效。 */
+.markdown-rendered h1 { counter-set: hn2 0 hn3 0 hn4 0 hn5 0 hn6 0; }
+.markdown-rendered h2 { counter-set: hn3 0 hn4 0 hn5 0 hn6 0; }
+.markdown-rendered h3 { counter-set: hn4 0 hn5 0 hn6 0; }
+.markdown-rendered h4 { counter-set: hn5 0 hn6 0; }
+.markdown-rendered h5 { counter-set: hn6 0; }
+
+/* 3.2 递增并输出序号
+   只通过 ::before 追加文本，字号 / 颜色 / 字重 / 行高 / 间距全部继承原样式。 */
+.markdown-rendered h1::before {
+  counter-increment: hn1;
+  content: counter(hn1) " " !important;
+}
+
+.markdown-rendered h2::before {
+  counter-increment: hn2;
+  content: counter(hn1) "." counter(hn2) " " !important;
+}
+
+.markdown-rendered h3::before {
+  counter-increment: hn3;
+  content: counter(hn1) "." counter(hn2) "." counter(hn3) " " !important;
+}
+
+.markdown-rendered h4::before {
+  counter-increment: hn4;
+  content: counter(hn1) "." counter(hn2) "." counter(hn3) "." counter(hn4) " " !important;
+}
+
+.markdown-rendered h5::before {
+  counter-increment: hn5;
+  content: counter(hn1) "." counter(hn2) "." counter(hn3) "." counter(hn4) "." counter(hn5) " " !important;
+}
+
+.markdown-rendered h6::before {
+  counter-increment: hn6;
+  content: counter(hn1) "." counter(hn2) "." counter(hn3) "." counter(hn4) "." counter(hn5) "." counter(hn6) " " !important;
+}
+
+
+/* ---------------------------------------------------------------------------
+   4. 实时预览（Live Preview）
+   只在 .is-live-preview 下生效；纯源码模式（Source mode）不显示序号。
+   --------------------------------------------------------------------------- */
+
+/* 4.1 父级归零（同样用 counter-set，原因见 3.1） */
+.markdown-source-view.mod-cm6.is-live-preview .cm-line.HyperMD-header-1 { counter-set: hn2 0 hn3 0 hn4 0 hn5 0 hn6 0; }
+.markdown-source-view.mod-cm6.is-live-preview .cm-line.HyperMD-header-2 { counter-set: hn3 0 hn4 0 hn5 0 hn6 0; }
+.markdown-source-view.mod-cm6.is-live-preview .cm-line.HyperMD-header-3 { counter-set: hn4 0 hn5 0 hn6 0; }
+.markdown-source-view.mod-cm6.is-live-preview .cm-line.HyperMD-header-4 { counter-set: hn5 0 hn6 0; }
+.markdown-source-view.mod-cm6.is-live-preview .cm-line.HyperMD-header-5 { counter-set: hn6 0; }
+
+/* 4.2 递增并输出序号 */
+.markdown-source-view.mod-cm6.is-live-preview .cm-line.HyperMD-header-1::before {
+  counter-increment: hn1;
+  content: counter(hn1) " " !important;
+}
+
+.markdown-source-view.mod-cm6.is-live-preview .cm-line.HyperMD-header-2::before {
+  counter-increment: hn2;
+  content: counter(hn1) "." counter(hn2) " " !important;
+}
+
+.markdown-source-view.mod-cm6.is-live-preview .cm-line.HyperMD-header-3::before {
+  counter-increment: hn3;
+  content: counter(hn1) "." counter(hn2) "." counter(hn3) " " !important;
+}
+
+.markdown-source-view.mod-cm6.is-live-preview .cm-line.HyperMD-header-4::before {
+  counter-increment: hn4;
+  content: counter(hn1) "." counter(hn2) "." counter(hn3) "." counter(hn4) " " !important;
+}
+
+.markdown-source-view.mod-cm6.is-live-preview .cm-line.HyperMD-header-5::before {
+  counter-increment: hn5;
+  content: counter(hn1) "." counter(hn2) "." counter(hn3) "." counter(hn4) "." counter(hn5) " " !important;
+}
+
+.markdown-source-view.mod-cm6.is-live-preview .cm-line.HyperMD-header-6::before {
+  counter-increment: hn6;
+  content: counter(hn1) "." counter(hn2) "." counter(hn3) "." counter(hn4) "." counter(hn5) "." counter(hn6) " " !important;
+}
+
+
+/* ---------------------------------------------------------------------------
+   5. 隐藏编辑视图标题行内的 H1 ~ H6 级标签
+   Blue Topaz 的 clutter-free-headings 会在 span.cm-header-N::before 里画出
+   "H1"/"H3" 之类的小标记，与序号叠在一起变成 "0.0.1 H3 标题"。
+   这里只清掉标题行内的这个标记，不影响源码模式与折叠图标。
+   --------------------------------------------------------------------------- */
+.markdown-source-view.mod-cm6.is-live-preview .cm-line[class*="HyperMD-header"] .cm-header-1::before,
+.markdown-source-view.mod-cm6.is-live-preview .cm-line[class*="HyperMD-header"] .cm-header-2::before,
+.markdown-source-view.mod-cm6.is-live-preview .cm-line[class*="HyperMD-header"] .cm-header-3::before,
+.markdown-source-view.mod-cm6.is-live-preview .cm-line[class*="HyperMD-header"] .cm-header-4::before,
+.markdown-source-view.mod-cm6.is-live-preview .cm-line[class*="HyperMD-header"] .cm-header-5::before,
+.markdown-source-view.mod-cm6.is-live-preview .cm-line[class*="HyperMD-header"] .cm-header-6::before {
+  content: none !important;
+  display: none !important;
+}
+
+
+/* ---------------------------------------------------------------------------
+   6. 大纲面板（Outline）—— 纯 CSS 无法实现，已停用
+   ----------------------------------------------------------------------------
+   Obsidian 1.13.7 的大纲是扁平虚拟列表（infinity scroll）：所有可见节点平铺在
+   同一个滚动容器里，靠 coverEl 的负 margin-inline-start 做视觉缩进；DOM 上既
+   没有 data-heading-level，也没有 .tree-item-children 嵌套容器。层级只存在于
+   JS 内存中，CSS 拿不到任何能支撑「父变子归零」的结构信息。
+   因此这里不输出任何规则。若需要大纲编号，只能由一个小插件把算好的序号写进
+   data 属性，再用 content: attr(...) 显示。
+   --------------------------------------------------------------------------- */
+
+
+/* ---------------------------------------------------------------------------
+   7. 可选：弱化序号颜色
+   默认序号完全继承标题颜色与字重，视觉上与标题文字一致。
+   若希望序号更淡，取消下面这段注释即可（不会影响标题本体）。
+   --------------------------------------------------------------------------- */
+/*
+.markdown-rendered :is(h1, h2, h3, h4, h5, h6)::before,
+.markdown-source-view.mod-cm6.is-live-preview .cm-line:is(.HyperMD-header-1, .HyperMD-header-2, .HyperMD-header-3, .HyperMD-header-4, .HyperMD-header-5, .HyperMD-header-6)::before {
+  color: var(--text-faint) !important;
+}
+*/
