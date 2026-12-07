@@ -62,7 +62,9 @@ body.runos-hn-block
 	.markdown-source-view.mod-cm6.is-live-preview
 	.cm-line[class*="HyperMD-header"] {
 	padding: 0.12em 0.5em;
-	border-radius: var(--radius-s, 4px);
+	/* 圆角固定 8px。注意 background-clip: padding-box 会把圆角按边框宽度缩掉，
+	   而上下各有 gap/2 的透明边框，所以这里要把它加回去，视觉半径才恒为 8px。 */
+	border-radius: calc(var(--runos-hn-block-gap, 12px) / 2 + 8px);
 	box-decoration-break: clone;
 	-webkit-box-decoration-break: clone;
 	/* 块间距：透明上下边框，配 background-clip 让边框区不染色。
