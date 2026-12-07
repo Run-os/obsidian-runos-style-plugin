@@ -176,65 +176,27 @@ body.runos-hn-hide-labels
 }
 
 /* ============================================================================
-   设置页「美化」——自定义设置页的折叠分组与取色控件
-   折叠形态参考 Style Settings：一行标题 + 右侧当前色预览，点开才显示控件。
+   设置页「美化」——分组标题 + 数字输入框 + 一张连续卡片
+   卡片里依次是「块背景」开关和六个标题级配色，行间用 Obsidian 原生的
+   .setting-item 分隔线，不再折叠。
    ========================================================================== */
-.runos-beauty .runos-section {
-	margin-bottom: var(--size-2-1, 2px);
-	border-radius: var(--radius-s, 4px);
-}
-
-.runos-beauty .runos-section-header {
-	display: flex;
-	align-items: center;
-	gap: var(--size-4-1, 4px);
-	padding: var(--size-4-2, 8px);
-	border-radius: var(--radius-s, 4px);
-	cursor: pointer;
-	font-weight: var(--font-semibold, 600);
-	color: var(--text-normal);
-	user-select: none;
-}
-
-.runos-beauty .runos-section-header:hover {
-	background-color: var(--background-modifier-hover);
-}
-
-.runos-beauty .runos-section-arrow {
-	display: flex;
-	flex: 0 0 auto;
-	color: var(--text-muted);
-}
-
-.runos-beauty .runos-section-arrow .svg-icon {
-	width: var(--icon-s, 16px);
-	height: var(--icon-s, 16px);
-}
-
-.runos-beauty .runos-section-title {
-	flex: 1 1 auto;
-}
-
-.runos-beauty .runos-section-preview {
-	flex: 0 0 auto;
-	width: 14px;
-	height: 14px;
-	border-radius: 50%;
+.runos-beauty .runos-card {
+	padding: 0 var(--size-4-3, 12px);
 	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-m, 8px);
+	background-color: var(--background-secondary);
 }
 
-.runos-beauty .runos-section-body {
-	padding: 0 var(--size-4-2, 8px) var(--size-4-2, 8px)
-		calc(var(--size-4-2, 8px) + var(--icon-s, 16px));
+/* 卡片首行不需要上分隔线 */
+.runos-beauty .runos-card > .setting-item:first-child {
+	border-top: none;
 }
 
-.runos-beauty .runos-section-body.is-hidden {
-	display: none;
-}
-
-/* 总开关关掉时，六组整体变淡但仍可先配色 */
-.runos-beauty .runos-section.is-off {
-	opacity: 0.6;
+/* 块间距的数字输入框：窄一点、数字右对齐 */
+.runos-beauty .runos-gap-input {
+	width: 6ch;
+	text-align: right;
+	font-variant-numeric: tabular-nums;
 }
 
 /* 取色控件：浅色 / 深色两格，每格 = 色块 + 复位，形态对齐 Style Settings
