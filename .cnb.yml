@@ -1,0 +1,43 @@
+# main 分支推送后，把本仓库内容镜像到 GitHub（Run-os/obsidian-runos-style-plugin）。
+# GitHub 凭证由 bbbbaa/keys 的 github-edit.yml 注入（GIT_USERNAME / GIT_ACCESS_TOKEN）。
+main:
+  push:
+    - name: sync to github
+      imports:
+        - https://cnb.cool/bbbbaa/keys/-/blob/main/github-edit.yml
+      stages:
+        - name: mirror repo
+          script: |
+            set -eu
+            if [ -z "${GIT_USERNAME:-}" ] || [ -z "${GIT_ACCESS_TOKEN:-}" ]; then
+              echo "github-edit.yml 里缺少 GIT_USERNAME 或 GIT_ACCESS_TOKEN"
+              echo "当前环境里的 GIT_ / GITHUB_ 变量名："
+              env | sed 's/=.*//' | grep -E '^(GIT_|GITHUB_)' | sort
+              exit 1
+            fi
+            work=$(mktemp -d)
+            git clone --depth 1 --branch main \
+              https://github.com/Run-os/obsidian-runos-style-plugin.git "$work"
+            find "$work" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+            tar --exclude=./.git --exclude=./.workbuddy -cf - . | tar -C "$work" -xf -
+            git -C "$work" config core.autocrlf false
+            git -C "$work" config user.name "${CNB_COMMITTER:-runos}"
+            git -C "$work" config user.email "${CNB_COMMITTER_EMAIL:-liuyz_0112@outlook.com}"
+            git -C "$work" add -A
+            if git -C "$work" diff --cached --quiet; then
+              echo "与 GitHub 内容一致，无需推送"
+              exit 0
+            fi
+            git -C "$work" commit -m "同步 ${CNB_COMMIT_SHORT:-latest}"
+            askpass=$(mktemp)
+            cat > "$askpass" <<'EOF'
+            #!/bin/sh
+            case "$1" in
+              *Username*) printf '%s\n' "$GIT_USERNAME" ;;
+              *) printf '%s\n' "$GIT_ACCESS_TOKEN" ;;
+            esac
+            EOF
+            chmod 700 "$askpass"
+            GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0 \
+              git -C "$work" -c credential.helper= push origin HEAD:main
+            rm -f "$askpass"
