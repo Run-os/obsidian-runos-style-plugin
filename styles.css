@@ -195,9 +195,10 @@ body.runos-hn-hide-labels
 	gap: var(--size-4-1, 4px);
 }
 
-/* HEX 输入框：默认就显示十六进制，不必点开系统面板（那个面板只有 RGB/HSL） */
+/* HEX 输入框：默认就显示十六进制，不必点开系统面板（那个面板只有 RGB/HSL）。
+   只收 6 位 `#rrggbb`，透明度交给右边的百分比。 */
 .runos-beauty .runos-hex-input {
-	width: 10ch;
+	width: 8ch;
 	padding: 2px 4px;
 	text-align: center;
 	font-family: var(--font-monospace);

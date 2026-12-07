@@ -74,12 +74,12 @@
 取色用的是 Obsidian **原生**的 `Setting.addColorPicker`（即 `<input type="color">`，弹系统色板 / 吸管）。但那个系统面板显示的是 RGB/HSL，是操作系统的 UI、插件改不了——所以行里另放一个 **HEX 输入框**，默认以十六进制展示当前值，也能直接键入：
 
 ```
-浅色主题      #2d4f7640   [■]   [ 25 %]   [↺]
+浅色主题      #2d4f76   [■]   [ 25 %]   [↺]
 ```
 
-- HEX 收 `#abc` / `#aabbcc` / `#aabbccaa`；只给 RGB 时沿用当前透明度，给了 8 位就以输入的 alpha 为准；
-- 原生取色器的值只有 `#rrggbb`、不带 alpha，透明度单独存在 8 位 hex 的末两位（h1 ≈ 25% → h6 ≈ 10%），由 `%` 输入框调节，三者联动；
-- 拼成的 `#rrggbbaa` 写进 `body` 上的 CSS 变量。深色/浅色两行分别作用于 `body.theme-dark` 与 `body.theme-light`。
+- HEX 只收 **6 位**（`#abc` 会展开成 `#aabbcc`）；透明度不在 hex 里重复，交给右边的百分比；
+- 原生取色器的值只有 `#rrggbb`、不带 alpha；存储时拼成 8 位 `#rrggbbaa`，写进 `body` 上的 CSS 变量。深色/浅色两行分别作用于 `body.theme-dark` 与 `body.theme-light`；
+- HEX、百分比、色块三者联动。
 
 块间距用的是**透明上下边框**（`border-block` + `background-clip: padding-box`），不是 `margin`：实时预览的 `.cm-line` 上 `margin` 不进 CodeMirror 的行高测量，会把光标和滚动位置算错。同时把标题自身的 `margin-block` 清零，否则阅读视图会叠加主题的 13px、而 h6 是 0，各级不等。
 

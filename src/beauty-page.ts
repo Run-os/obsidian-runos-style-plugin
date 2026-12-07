@@ -28,14 +28,6 @@ function percentToAlphaByte(percent: number): string {
 }
 
 /**
- * 存储值统一成小写 8 位：`#rrggbbaa`。
- * 没写 alpha 的补 `ff`，让人一眼看出「末两位是透明度」。
- */
-function formatHexA(value: string): string {
-	return `${toHex6(value)}${alphaByte(value)}`;
-}
-
-/**
  * 「美化 → 标题 N」三级页面。
  *
  * 每行：HEX 输入框 + 原生取色器 + 不透明度 + 复位。
@@ -43,6 +35,8 @@ function formatHexA(value: string): string {
  * 为什么要有 HEX 输入框：`<input type="color">` 点开的系统面板显示 RGB/HSL，
  * 那是操作系统的 UI，插件改不了。所以把 HEX 直接摊在行里 —— 默认就是十六
  * 进制，既能看也能直接改，不必打开面板。
+ *
+ * 输入框只收 6 位（`#rrggbb`）：透明度由右边那个百分比负责，不在 hex 里重复。
  */
 export class LevelColorPage extends SettingPage {
 	title: string;
@@ -74,7 +68,7 @@ export class LevelColorPage extends SettingPage {
 		const setting = new Setting(parent)
 			.setName(`${THEME_LABEL[theme]}主题`)
 			.setDesc(
-				`默认: ${fallback}${"　"}(8 位 hex，末两位是透明度)`,
+				`默认: ${toHex6(fallback)}　不透明度 ${alphaPercent(fallback)}%`,
 			);
 		setting.controlEl.addClass("runos-color-group");
 
@@ -94,7 +88,7 @@ export class LevelColorPage extends SettingPage {
 				"aria-label": `${THEME_LABEL[theme]}主题颜色（HEX）`,
 			},
 		});
-		hexInput.value = formatHexA(current());
+		hexInput.value = toHex6(current());
 
 		// 2) 原生取色器（系统色板 / 吸管）
 		let picker: ColorComponent | null = null;
@@ -102,7 +96,7 @@ export class LevelColorPage extends SettingPage {
 			picker = component;
 			component.setValue(toHex6(current())).onChange((value) => {
 				commit(`${toHex6(value)}${alphaByte(current())}`);
-				hexInput.value = formatHexA(current());
+				hexInput.value = toHex6(current());
 			});
 		});
 
@@ -130,7 +124,7 @@ export class LevelColorPage extends SettingPage {
 
 		/** 外部改动（HEX 输入 / 百分比 / 复位）后统一回写三个控件 */
 		const syncControls = () => {
-			hexInput.value = formatHexA(current());
+			hexInput.value = toHex6(current());
 			alphaInput.value = String(alphaPercent(current()));
 			// 程序赋值不会触发 input 事件，不会和 onChange 打回环
 			picker?.setValue(toHex6(current()));
@@ -155,7 +149,7 @@ export class LevelColorPage extends SettingPage {
 			picker?.setValue(toHex6(current()));
 		});
 		hexInput.addEventListener("blur", () => {
-			hexInput.value = formatHexA(current());
+			hexInput.value = toHex6(current());
 		});
 
 		alphaInput.addEventListener("input", () => {
@@ -163,7 +157,7 @@ export class LevelColorPage extends SettingPage {
 			const percent = Number(alphaInput.value);
 			if (!Number.isFinite(percent)) return;
 			commit(`${toHex6(current())}${percentToAlphaByte(percent)}`);
-			hexInput.value = formatHexA(current());
+			hexInput.value = toHex6(current());
 		});
 		alphaInput.addEventListener("blur", () => {
 			alphaInput.value = String(alphaPercent(current()));
