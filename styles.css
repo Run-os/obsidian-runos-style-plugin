@@ -161,3 +161,134 @@ body.runos-hn-hide-labels
 		content: attr(data-hn) " " !important;
 	}
 }
+
+/* ============================================================================
+   设置页「美化」——自定义设置页的折叠分组与取色控件
+   折叠形态参考 Style Settings：一行标题 + 右侧当前色预览，点开才显示控件。
+   ========================================================================== */
+.runos-beauty .runos-section {
+	margin-bottom: var(--size-2-1, 2px);
+	border-radius: var(--radius-s, 4px);
+}
+
+.runos-beauty .runos-section-header {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1, 4px);
+	padding: var(--size-4-2, 8px);
+	border-radius: var(--radius-s, 4px);
+	cursor: pointer;
+	font-weight: var(--font-semibold, 600);
+	color: var(--text-normal);
+	user-select: none;
+}
+
+.runos-beauty .runos-section-header:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+.runos-beauty .runos-section-arrow {
+	display: flex;
+	flex: 0 0 auto;
+	color: var(--text-muted);
+}
+
+.runos-beauty .runos-section-arrow .svg-icon {
+	width: var(--icon-s, 16px);
+	height: var(--icon-s, 16px);
+}
+
+.runos-beauty .runos-section-title {
+	flex: 1 1 auto;
+}
+
+.runos-beauty .runos-section-preview {
+	flex: 0 0 auto;
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	border: 1px solid var(--background-modifier-border);
+}
+
+.runos-beauty .runos-section-body {
+	padding: 0 var(--size-4-2, 8px) var(--size-4-2, 8px)
+		calc(var(--size-4-2, 8px) + var(--icon-s, 16px));
+}
+
+.runos-beauty .runos-section-body.is-hidden {
+	display: none;
+}
+
+/* 总开关关掉时，六组整体变淡但仍可先配色 */
+.runos-beauty .runos-section.is-off {
+	opacity: 0.6;
+}
+
+/* 一行 = 色块 + hex + 不透明度 + 复位 */
+.runos-beauty .runos-color-row {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2, 8px);
+	padding: var(--size-4-1, 4px) 0;
+}
+
+.runos-beauty .runos-color-swatch {
+	-webkit-appearance: none;
+	appearance: none;
+	flex: 0 0 auto;
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: 50%;
+	background: none;
+	cursor: pointer;
+	overflow: hidden;
+}
+
+.runos-beauty .runos-color-swatch::-webkit-color-swatch-wrapper {
+	padding: 0;
+}
+
+.runos-beauty .runos-color-swatch::-webkit-color-swatch {
+	border: none;
+	border-radius: 50%;
+}
+
+.runos-beauty .runos-color-hex {
+	width: 9ch;
+	padding: 2px 6px;
+	border: 1px solid var(--background-modifier-border);
+	border-radius: var(--radius-s, 4px);
+	background: var(--background-modifier-form-field);
+	color: var(--text-normal);
+	font-family: var(--font-monospace);
+	font-size: var(--font-ui-smaller, 12px);
+}
+
+.runos-beauty .runos-color-alpha {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex: 1 1 auto;
+	min-width: 90px;
+}
+
+.runos-beauty .runos-color-alpha-slider {
+	flex: 1 1 auto;
+	accent-color: var(--interactive-accent);
+}
+
+.runos-beauty .runos-color-alpha-value {
+	min-width: 4ch;
+	text-align: right;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller, 12px);
+	font-variant-numeric: tabular-nums;
+}
+
+.runos-beauty .runos-color-reset {
+	display: flex;
+	flex: 0 0 auto;
+	color: var(--text-muted);
+}

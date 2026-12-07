@@ -1,18 +1,20 @@
 import type { EditorView } from "@codemirror/view";
 import { MarkdownView, Plugin } from "obsidian";
 
+import {
+	HEADING_LEVELS,
+	defaultBlockStyle,
+	ensureBlockStyles,
+	resolveBlockBackground,
+} from "./block-style";
 import { forceRenumber, headingNumberingExtension } from "./editor";
 import { clearOutlines, refreshOutlines } from "./outline";
 import { clearRendered, refreshRendered } from "./rendered";
 import {
 	DEFAULT_SETTINGS,
-	HEADING_LEVELS,
 	type RunosStyleSettings,
 	RunosStyleSettingTab,
-	defaultBlockStyle,
-	ensureBlockStyles,
 	normalizeSeparator,
-	resolveBlockBackground,
 } from "./settings";
 
 /** 阅读视图的重渲染不给插件发事件，靠 DOM 观察兜底；合并成一次刷新 */
@@ -23,6 +25,7 @@ export default class RunosStylePlugin extends Plugin {
 
 	private observer: MutationObserver | null = null;
 	private refreshTimer: number | null = null;
+	private saveTimer: number | null = null;
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
@@ -71,8 +74,26 @@ export default class RunosStylePlugin extends Plugin {
 			window.clearTimeout(this.refreshTimer);
 			this.refreshTimer = null;
 		}
+		if (this.saveTimer !== null) {
+			window.clearTimeout(this.saveTimer);
+			this.saveTimer = null;
+		}
 		clearRendered();
 		clearOutlines(this.app);
+	}
+
+	/** 只重算「美化」相关外观（body 类 + CSS 变量），不触碰编号 */
+	applyBeauty(): void {
+		this.applyBodyClasses();
+	}
+
+	/** 取色器拖拽时高频触发，落盘延后合并，避免每帧写一次 data.json */
+	persistSoon(): void {
+		if (this.saveTimer !== null) window.clearTimeout(this.saveTimer);
+		this.saveTimer = window.setTimeout(() => {
+			this.saveTimer = null;
+			void this.saveData(this.settings);
+		}, 300);
 	}
 
 	async loadSettings(): Promise<void> {

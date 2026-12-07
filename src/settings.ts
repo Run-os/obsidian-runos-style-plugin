@@ -1,18 +1,8 @@
 import { App, PluginSettingTab, type SettingDefinitionItem } from "obsidian";
 
+import { BeautySettingPage } from "./beauty-page";
+import { DEFAULT_BLOCK_STYLES, type HeadingBlockStyle } from "./block-style";
 import type RunosStylePlugin from "./main";
-
-export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
-
-export const HEADING_LEVELS: readonly HeadingLevel[] = [1, 2, 3, 4, 5, 6];
-
-/** 单级标题的整行底色 */
-export interface HeadingBlockStyle {
-	/** hex 颜色，允许 #rgb / #rrggbb / #rrggbbaa */
-	color: string;
-	/** 0~100；颜色自带 alpha 时以颜色为准 */
-	opacity: number;
-}
 
 export interface RunosStyleSettings {
 	/** 正文（阅读视图 + 实时预览）编号 */
@@ -31,16 +21,6 @@ export interface RunosStyleSettings {
 	blockStyles: Record<string, HeadingBlockStyle>;
 }
 
-/** 默认底色：同一色相，级别越深越淡，接近主题那种「比正文重一点」的分量 */
-const DEFAULT_BLOCK_STYLES: Record<string, HeadingBlockStyle> = {
-	"1": { color: "#2d4f76", opacity: 22 },
-	"2": { color: "#2d4f76", opacity: 18 },
-	"3": { color: "#2d4f76", opacity: 15 },
-	"4": { color: "#2d4f76", opacity: 12 },
-	"5": { color: "#2d4f76", opacity: 10 },
-	"6": { color: "#2d4f76", opacity: 8 },
-};
-
 export const DEFAULT_SETTINGS: RunosStyleSettings = {
 	enableBody: true,
 	enableOutline: true,
@@ -51,49 +31,6 @@ export const DEFAULT_SETTINGS: RunosStyleSettings = {
 	blockStyles: DEFAULT_BLOCK_STYLES,
 };
 
-export function defaultBlockStyle(level: HeadingLevel): HeadingBlockStyle {
-	return { ...DEFAULT_BLOCK_STYLES[String(level)] };
-}
-
-/**
- * 补齐/迁移 `blockStyles`：缺级用默认值兜，1.1.0 的单一
- * `blockBackgroundColor` / `blockBackgroundOpacity` 迁移到全部级别。
- */
-export function ensureBlockStyles(
-	raw: Partial<RunosStyleSettings> & Record<string, unknown>,
-): Record<string, HeadingBlockStyle> {
-	const legacyColor =
-		typeof raw.blockBackgroundColor === "string"
-			? raw.blockBackgroundColor
-			: null;
-	const legacyOpacity =
-		typeof raw.blockBackgroundOpacity === "number"
-			? raw.blockBackgroundOpacity
-			: null;
-	const stored = (raw.blockStyles ?? {}) as Record<
-		string,
-		Partial<HeadingBlockStyle>
-	>;
-
-	const out: Record<string, HeadingBlockStyle> = {};
-	for (const level of HEADING_LEVELS) {
-		const key = String(level);
-		const fallback = defaultBlockStyle(level);
-		const current = stored[key] ?? {};
-		out[key] = {
-			color:
-				typeof current.color === "string" && current.color.trim()
-					? current.color
-					: (legacyColor ?? fallback.color),
-			opacity:
-				typeof current.opacity === "number"
-					? current.opacity
-					: (legacyOpacity ?? fallback.opacity),
-		};
-	}
-	return out;
-}
-
 /** 空分隔符会让序号粘连成 "112"，统一回落到默认值 */
 export function normalizeSeparator(value: string): string {
 	const trimmed = value.trim();
@@ -101,43 +38,11 @@ export function normalizeSeparator(value: string): string {
 }
 
 /**
- * 把「颜色 + 不透明度」拼成可用的 CSS 颜色。
+ * 设置界面：一级放两个入口（标题编号 / 美化）。
  *
- * 宿主声明式设置里的 `color` 控件只给 `#rrggbb`（没有透明度滑块），所以透明度
- * 单独用一个 slider（参考 Style Settings 的 `variable-themed-color` 那种「取色 +
- * 不透明度」形态）。颜色本身带 alpha（#rrggbbaa）时以颜色为准。
- */
-export function resolveBlockBackground(style: HeadingBlockStyle): string {
-	const match = /^#?([0-9a-f]{3,8})$/i.exec(style.color.trim());
-	if (!match) return "transparent";
-
-	const raw = match[1];
-	const full =
-		raw.length === 3
-			? raw
-					.split("")
-					.map((ch) => ch + ch)
-					.join("")
-			: raw.slice(0, 8);
-
-	const r = Number.parseInt(full.slice(0, 2), 16);
-	const g = Number.parseInt(full.slice(2, 4), 16);
-	const b = Number.parseInt(full.slice(4, 6), 16);
-
-	const alphaFromHex =
-		full.length === 8 ? Number.parseInt(full.slice(6, 8), 16) / 255 : null;
-	const alpha =
-		alphaFromHex ?? Math.min(100, Math.max(0, style.opacity)) / 100;
-
-	return `rgba(${r}, ${g}, ${b}, ${Number(alpha.toFixed(3))})`;
-}
-
-/**
- * 设置界面：一级放两个入口（标题编号 / 美化），具体开关都在二级页面里。
- *
- * 用 1.13 起的声明式定义（`getSettingDefinitions`）而不是手写 `display()`：
- * 宿主负责渲染、搜索、以及每行的取值/存值，我们只声明控件和 key。
- * key 支持点号路径（`blockStyles.3.color`），由本类的 get/setControlValue 解析。
+ * 「标题编号」用 1.13 起的声明式定义 —— 都是开关/文本框，宿主渲染足够。
+ * 「美化」是自定义 `SettingPage`：需要 Style Settings 那种「色块 + hex +
+ * 不透明度」一体控件和可折叠分组，声明式那套给不了。
  */
 export class RunosStyleSettingTab extends PluginSettingTab {
 	constructor(
@@ -151,40 +56,6 @@ export class RunosStyleSettingTab extends PluginSettingTab {
 	}
 
 	getSettingDefinitions(): SettingDefinitionItem[] {
-		const blockVisible = () => this.plugin.settings.enableBlockBackground;
-
-		const levelGroups = HEADING_LEVELS.map(
-			(level): SettingDefinitionItem => ({
-				type: "group" as const,
-				heading: `标题 ${level}`,
-				items: [
-					{
-						name: "背景颜色",
-						desc: "这一级标题的整行底色。",
-						visible: blockVisible,
-						control: {
-							type: "color",
-							key: `blockStyles.${level}.color`,
-							defaultValue: defaultBlockStyle(level).color,
-						},
-					},
-					{
-						name: "不透明度",
-						desc: "0 完全透明，100 完全不透明。",
-						visible: blockVisible,
-						control: {
-							type: "slider",
-							key: `blockStyles.${level}.opacity`,
-							min: 0,
-							max: 100,
-							step: 1,
-							defaultValue: defaultBlockStyle(level).opacity,
-						},
-					},
-				],
-			}),
-		);
-
 		return [
 			{
 				type: "page",
@@ -269,24 +140,7 @@ export class RunosStyleSettingTab extends PluginSettingTab {
 				type: "page",
 				name: "美化",
 				desc: "标题整行背景块，h1~h6 分别配色",
-				items: [
-					{
-						type: "group",
-						heading: "标题块背景",
-						items: [
-							{
-								name: "块背景",
-								desc: "给标题整行铺一层底色。与主题自带的「hN 背景」不同：主题只给文字那一截上色，这里是整行（含行内留白与圆角）。",
-								control: {
-									type: "toggle",
-									key: "enableBlockBackground",
-									defaultValue: false,
-								},
-							},
-						],
-					},
-					...levelGroups,
-				],
+				page: () => new BeautySettingPage(this.plugin),
 			},
 		];
 	}
@@ -308,10 +162,8 @@ export class RunosStyleSettingTab extends PluginSettingTab {
 		const last = parts.pop();
 		if (!last) return;
 
-		let target: Record<string, unknown> = this.plugin.settings as unknown as Record<
-			string,
-			unknown
-		>;
+		let target: Record<string, unknown> = this.plugin
+			.settings as unknown as Record<string, unknown>;
 		for (const part of parts) {
 			const next = target[part];
 			if (typeof next !== "object" || next === null) return;
