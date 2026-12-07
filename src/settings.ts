@@ -17,6 +17,8 @@ export interface RunosStyleSettings {
 	hideHeadingLabels: boolean;
 	/** 标题整行背景块总开关 */
 	enableBlockBackground: boolean;
+	/** 块与块之间的垂直间隔（px）。做成透明上下边框，不参与排版计算 */
+	blockGap: number;
 	/** 各级标题的底色，键是 "1"~"6" */
 	blockStyles: Record<string, HeadingBlockStyle>;
 }
@@ -28,6 +30,7 @@ export const DEFAULT_SETTINGS: RunosStyleSettings = {
 	weakColor: false,
 	hideHeadingLabels: true,
 	enableBlockBackground: false,
+	blockGap: 12,
 	blockStyles: DEFAULT_BLOCK_STYLES,
 };
 

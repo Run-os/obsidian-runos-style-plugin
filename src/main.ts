@@ -163,6 +163,14 @@ export default class RunosStylePlugin extends Plugin {
 			"runos-hn-block",
 			this.settings.enableBlockBackground,
 		);
+		if (this.settings.enableBlockBackground) {
+			document.body.style.setProperty(
+				"--runos-hn-block-gap",
+				`${this.blockGap()}px`,
+			);
+		} else {
+			document.body.style.removeProperty("--runos-hn-block-gap");
+		}
 		for (const level of HEADING_LEVELS) {
 			const lightKey = `--runos-hn-block-light-${level}`;
 			const darkKey = `--runos-hn-block-dark-${level}`;
@@ -183,6 +191,13 @@ export default class RunosStylePlugin extends Plugin {
 				document.body.style.removeProperty(darkKey);
 			}
 		}
+	}
+
+	/** 块间距：夹到 0~40，坏数据也不会让标题散架 */
+	private blockGap(): number {
+		const raw = Number(this.settings.blockGap);
+		if (!Number.isFinite(raw)) return 12;
+		return Math.min(40, Math.max(0, Math.round(raw)));
 	}
 
 	/** 改分隔符后，实时预览需要重算装饰（文档没变，CodeMirror 不会自己刷新） */

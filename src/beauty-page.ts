@@ -75,9 +75,35 @@ export class BeautySettingPage extends SettingPage {
 					}),
 			);
 
+		// 关掉总开关时，下面的间距与六组配色都收起来，免得占一屏
+		if (!this.plugin.settings.enableBlockBackground) return;
+
+		new Setting(containerEl)
+			.setName("块间距")
+			.setDesc(
+				"相邻两个标题块之间的垂直间隙。实现上是透明上下边框，不参与 CodeMirror 的行高计算。",
+			)
+			.addSlider((slider) =>
+				slider
+					.setLimits(0, 40, 1)
+					.setValue(this.blockGap())
+					.setDynamicTooltip()
+					.onChange((value) => {
+						this.plugin.settings.blockGap = value;
+						this.plugin.applyBeauty();
+						this.plugin.persistSoon();
+					}),
+			);
+
 		for (const level of HEADING_LEVELS) {
 			this.renderLevel(containerEl, level);
 		}
+	}
+
+	private blockGap(): number {
+		const raw = Number(this.plugin.settings.blockGap);
+		if (!Number.isFinite(raw)) return 12;
+		return Math.min(40, Math.max(0, Math.round(raw)));
 	}
 
 	/** 页面被收起/设置窗关闭时，Pickr 的浮层挂在 body 上，得手动销毁 */

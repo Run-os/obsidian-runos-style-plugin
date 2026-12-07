@@ -65,6 +65,19 @@ body.runos-hn-block
 	border-radius: var(--radius-s, 4px);
 	box-decoration-break: clone;
 	-webkit-box-decoration-break: clone;
+	/* 块间距：透明上下边框，配 background-clip 让边框区不染色。
+	   用 border 而不是 margin —— 实时预览的 .cm-line 上 margin 不进
+	   CodeMirror 的行高测量，会导致光标和滚动位置错乱。 */
+	border-block: calc(var(--runos-hn-block-gap, 12px) / 2) solid transparent;
+	background-clip: padding-box;
+}
+
+/* 间距交给上面的透明边框，标题自身的 margin 清零，否则阅读视图会
+   叠加主题的 13px（且 h6 是 0，各级不等）。段落各自有 margin，不会贴住。 */
+body.runos-hn-block
+	.markdown-rendered
+	:is(h1, h2, h3, h4, h5, h6) {
+	margin-block: 0 !important;
 }
 
 /* 各级底色各取一个变量（设置 → 美化 → 标题 N） */

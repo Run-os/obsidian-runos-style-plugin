@@ -63,11 +63,14 @@
 
 | 项 | 默认 | 说明 |
 | --- | --- | --- |
-| 块背景 | 关 | 给标题**整行**铺底色（阅读视图与实时预览一致） |
+| 块背景 | 关 | 给标题**整行**铺底色（阅读视图与实时预览一致）。关闭时下面的设置项全部隐藏 |
+| 块间距 | 12px | 相邻两个标题块之间的垂直间隙，0~40 可调 |
 | 标题 1~6 | 收起 | 六组分组默认折叠，点标题展开 |
 | └ 标题 N 颜色 | `#2d4f7640` ~ `#2d4f761a` | 「浅色 / 深色」两格，各带复位按钮，形态同 Style Settings 的 `variable-themed-color` |
 
 透明度写在 8 位 hex 的末两位（h1 ≈ 25% → h6 ≈ 10%）。深色/浅色两格分别作用于 `body.theme-dark` 与 `body.theme-light`。
+
+块间距用的是**透明上下边框**（`border-block` + `background-clip: padding-box`），不是 `margin`：实时预览的 `.cm-line` 上 `margin` 不进 CodeMirror 的行高测量，会把光标和滚动位置算错。同时把标题自身的 `margin-block` 清零，否则阅读视图会叠加主题的 13px、而 h6 是 0，各级不等。
 
 点色块弹出的是 **Pickr 1.10.3**（nano 主题）——Style Settings 里那个取色浮层内部打包的也是它，所以色板、色相条、透明度条、HEXA/RGBA/HSLA 切换、保存/取消都一样。样式随插件 `styles.css` 注入，且所有选择器都加了 `.runos-picker` 前缀，不会干扰 Style Settings 自己的浮层。
 
