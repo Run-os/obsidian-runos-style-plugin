@@ -224,71 +224,79 @@ body.runos-hn-hide-labels
 	opacity: 0.6;
 }
 
-/* 一行 = 色块 + hex + 不透明度 + 复位 */
-.runos-beauty .runos-color-row {
+/* 取色控件：浅色 / 深色两格，每格 = 色块 + 复位，形态对齐 Style Settings
+   的 variable-themed-color。两格的底色固定为一浅一深，看透明色时也清楚。 */
+.runos-beauty .runos-color-group {
 	display: flex;
 	align-items: center;
-	gap: var(--size-4-2, 8px);
-	padding: var(--size-4-1, 4px) 0;
+	gap: var(--size-4-1, 4px);
 }
 
-.runos-beauty .runos-color-swatch {
-	-webkit-appearance: none;
-	appearance: none;
-	flex: 0 0 auto;
-	width: 26px;
-	height: 26px;
-	padding: 0;
-	border: 1px solid var(--background-modifier-border);
-	border-radius: 50%;
-	background: none;
-	cursor: pointer;
-	overflow: hidden;
+.runos-beauty .runos-color-box {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	padding: 3px;
+	border-radius: var(--radius-m, 8px);
 }
 
-.runos-beauty .runos-color-swatch::-webkit-color-swatch-wrapper {
-	padding: 0;
+.runos-beauty .runos-color-box.is-light {
+	background-color: #e8e8e8;
 }
 
-.runos-beauty .runos-color-swatch::-webkit-color-swatch {
-	border: none;
-	border-radius: 50%;
+.runos-beauty .runos-color-box.is-dark {
+	background-color: #1a1a1a;
 }
 
-.runos-beauty .runos-color-hex {
-	width: 9ch;
-	padding: 2px 6px;
-	border: 1px solid var(--background-modifier-border);
+.runos-beauty .runos-color-box input[type="color"] {
+	width: var(--swatch-width, 22px);
+	height: var(--swatch-height, 22px);
 	border-radius: var(--radius-s, 4px);
-	background: var(--background-modifier-form-field);
-	color: var(--text-normal);
-	font-family: var(--font-monospace);
-	font-size: var(--font-ui-smaller, 12px);
-}
-
-.runos-beauty .runos-color-alpha {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	flex: 1 1 auto;
-	min-width: 90px;
-}
-
-.runos-beauty .runos-color-alpha-slider {
-	flex: 1 1 auto;
-	accent-color: var(--interactive-accent);
-}
-
-.runos-beauty .runos-color-alpha-value {
-	min-width: 4ch;
-	text-align: right;
-	color: var(--text-muted);
-	font-size: var(--font-ui-smaller, 12px);
-	font-variant-numeric: tabular-nums;
+	cursor: pointer;
 }
 
 .runos-beauty .runos-color-reset {
 	display: flex;
-	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	border-radius: var(--radius-s, 4px);
 	color: var(--text-muted);
+}
+
+.runos-beauty .runos-color-box.is-light .runos-color-reset {
+	color: #5a5a5a;
+}
+
+.runos-beauty .runos-color-box.is-dark .runos-color-reset {
+	color: #b9b9b9;
+}
+
+.runos-beauty .runos-color-reset:hover {
+	background-color: var(--background-modifier-hover);
+}
+
+.runos-beauty .runos-color-reset .svg-icon {
+	width: var(--icon-s, 16px);
+	height: var(--icon-s, 16px);
+}
+
+/* 浅色 / 深色各一套变量：主题类变了就自动换，不用重算 JS */
+body.runos-hn-block {
+	--runos-hn-block-bg-1: var(--runos-hn-block-light-1, transparent);
+	--runos-hn-block-bg-2: var(--runos-hn-block-light-2, transparent);
+	--runos-hn-block-bg-3: var(--runos-hn-block-light-3, transparent);
+	--runos-hn-block-bg-4: var(--runos-hn-block-light-4, transparent);
+	--runos-hn-block-bg-5: var(--runos-hn-block-light-5, transparent);
+	--runos-hn-block-bg-6: var(--runos-hn-block-light-6, transparent);
+}
+
+body.runos-hn-block.theme-dark {
+	--runos-hn-block-bg-1: var(--runos-hn-block-dark-1, transparent);
+	--runos-hn-block-bg-2: var(--runos-hn-block-dark-2, transparent);
+	--runos-hn-block-bg-3: var(--runos-hn-block-dark-3, transparent);
+	--runos-hn-block-bg-4: var(--runos-hn-block-dark-4, transparent);
+	--runos-hn-block-bg-5: var(--runos-hn-block-dark-5, transparent);
+	--runos-hn-block-bg-6: var(--runos-hn-block-dark-6, transparent);
 }

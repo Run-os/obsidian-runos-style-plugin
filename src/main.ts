@@ -149,26 +149,29 @@ export default class RunosStylePlugin extends Plugin {
 			this.settings.hideHeadingLabels,
 		);
 
-		// 标题块背景：每级各自「取色 + 不透明度」拼好后塞进 CSS 变量，样式表只管用
+		// 标题块背景：每级浅/深两套色各自塞进 CSS 变量，主题切换由样式表自己选
 		document.body.classList.toggle(
 			"runos-hn-block",
 			this.settings.enableBlockBackground,
 		);
-		if (this.settings.enableBlockBackground) {
-			for (const level of HEADING_LEVELS) {
+		for (const level of HEADING_LEVELS) {
+			const lightKey = `--runos-hn-block-light-${level}`;
+			const darkKey = `--runos-hn-block-dark-${level}`;
+			if (this.settings.enableBlockBackground) {
 				const style =
 					this.settings.blockStyles[String(level)] ??
 					defaultBlockStyle(level);
 				document.body.style.setProperty(
-					`--runos-hn-block-bg-${level}`,
-					resolveBlockBackground(style),
+					lightKey,
+					resolveBlockBackground(style.light),
 				);
-			}
-		} else {
-			for (const level of HEADING_LEVELS) {
-				document.body.style.removeProperty(
-					`--runos-hn-block-bg-${level}`,
+				document.body.style.setProperty(
+					darkKey,
+					resolveBlockBackground(style.dark),
 				);
+			} else {
+				document.body.style.removeProperty(lightKey);
+				document.body.style.removeProperty(darkKey);
 			}
 		}
 	}

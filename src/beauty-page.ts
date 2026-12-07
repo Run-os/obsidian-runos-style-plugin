@@ -2,21 +2,24 @@ import { Setting, SettingPage, setIcon } from "obsidian";
 
 import {
 	HEADING_LEVELS,
+	type HeadingBlockStyle,
 	type HeadingLevel,
 	defaultBlockStyle,
-	parseHexColor,
 	resolveBlockBackground,
 	toHex6,
+	withPreservedAlpha,
 } from "./block-style";
 import type RunosStylePlugin from "./main";
+
+type Theme = "light" | "dark";
+
+const THEME_LABEL: Record<Theme, string> = { light: "浅色", dark: "深色" };
 
 /**
  * 「美化」二级页面。
  *
- * 声明式设置给不了两样东西，所以这里手写 `SettingPage`：
- * 1. Style Settings 那种「色块 + hex + 不透明度」一体控件（宿主的 color 控件
- *    只出一个 `#rrggbb`，没有透明度）；
- * 2. 可折叠分组 —— 六组 h1~h6 默认收起，点标题展开，避免一屏全是取色器。
+ * 取色控件照 Style Settings 的 `variable-themed-color` 做：一行 = 名称 + 两行默认值，
+ * 右侧是「浅色」「深色」两格，每格一个色块加一枚复位按钮。分组默认折叠。
  */
 export class BeautySettingPage extends SettingPage {
 	title = "美化";
@@ -41,7 +44,6 @@ export class BeautySettingPage extends SettingPage {
 					.onChange(async (value) => {
 						this.plugin.settings.enableBlockBackground = value;
 						await this.plugin.saveSettings();
-						// 各级分组的灰显状态跟着开关走
 						this.display();
 					}),
 			);
@@ -53,9 +55,6 @@ export class BeautySettingPage extends SettingPage {
 
 	private renderLevel(parent: HTMLElement, level: HeadingLevel): void {
 		const key = String(level);
-		const style = () =>
-			this.plugin.settings.blockStyles[key] ?? defaultBlockStyle(level);
-
 		if (!this.plugin.settings.blockStyles[key]) {
 			this.plugin.settings.blockStyles[key] = defaultBlockStyle(level);
 		}
@@ -68,17 +67,13 @@ export class BeautySettingPage extends SettingPage {
 		const header = section.createDiv({ cls: "runos-section-header" });
 		const arrow = header.createDiv({ cls: "runos-section-arrow" });
 		setIcon(arrow, "chevron-right");
-		header.createSpan({
-			cls: "runos-section-title",
-			text: `标题 ${level}`,
-		});
+		header.createSpan({ cls: "runos-section-title", text: `标题 ${level}` });
 		const preview = header.createSpan({ cls: "runos-section-preview" });
-		preview.style.backgroundColor = resolveBlockBackground(style());
+		preview.style.backgroundColor = resolveBlockBackground(
+			this.plugin.settings.blockStyles[key][this.activeTheme()],
+		);
 
-		const body = section.createDiv({ cls: "runos-section-body" });
-		// 默认收起：六组同时展开会把页面撑得很长
-		body.addClass("is-hidden");
-
+		const body = section.createDiv({ cls: "runos-section-body is-hidden" });
 		header.addEventListener("click", () => {
 			const hidden = body.hasClass("is-hidden");
 			body.toggleClass("is-hidden", !hidden);
@@ -86,106 +81,78 @@ export class BeautySettingPage extends SettingPage {
 			section.toggleClass("is-open", hidden);
 		});
 
-		this.renderColorRow(body, level, preview);
+		const defaults = defaultBlockStyle(level);
+		const setting = new Setting(body)
+			.setName(`标题 ${level} 颜色`)
+			.setDesc(this.defaultsDesc(defaults));
+		setting.settingEl.addClass("runos-color-setting");
+		setting.controlEl.addClass("runos-color-group");
+
+		this.renderColorBox(setting.controlEl, level, "light", preview);
+		this.renderColorBox(setting.controlEl, level, "dark", preview);
 	}
 
-	private renderColorRow(
+	/** 两行默认值，形态同 Style Settings 的描述区 */
+	private defaultsDesc(defaults: HeadingBlockStyle): DocumentFragment {
+		const frag = document.createDocumentFragment();
+		frag.append(`默认（浅色）: ${defaults.light}`);
+		frag.append(document.createElement("br"));
+		frag.append(`默认（深色）: ${defaults.dark}`);
+		return frag;
+	}
+
+	private renderColorBox(
 		parent: HTMLElement,
 		level: HeadingLevel,
+		theme: Theme,
 		preview: HTMLElement,
 	): void {
 		const key = String(level);
-		const row = parent.createDiv({ cls: "runos-color-row" });
+		const box = parent.createDiv({ cls: `runos-color-box is-${theme}` });
 
-		const swatch = row.createEl("input", {
+		const swatch = box.createEl("input", {
 			cls: "runos-color-swatch",
-			attr: { type: "color", "aria-label": `标题 ${level} 背景颜色` },
-		});
-		swatch.value = toHex6(this.currentColor(key));
-
-		const hex = row.createEl("input", {
-			cls: "runos-color-hex",
-			attr: { type: "text", spellcheck: "false" },
-		});
-		hex.value = this.currentColor(key);
-
-		const alphaWrap = row.createDiv({ cls: "runos-color-alpha" });
-		const alpha = alphaWrap.createEl("input", {
-			cls: "runos-color-alpha-slider",
 			attr: {
-				type: "range",
-				min: "0",
-				max: "100",
-				step: "1",
-				"aria-label": `标题 ${level} 不透明度`,
+				type: "color",
+				"aria-label": `标题 ${level} ${THEME_LABEL[theme]}底色`,
 			},
 		});
-		alpha.value = String(this.currentOpacity(key));
-		const alphaText = alphaWrap.createSpan({
-			cls: "runos-color-alpha-value",
-			text: `${this.currentOpacity(key)}%`,
-		});
+		swatch.value = toHex6(this.plugin.settings.blockStyles[key][theme]);
 
-		const reset = row.createDiv({
+		const reset = box.createDiv({
 			cls: "clickable-icon runos-color-reset",
-			attr: { "aria-label": "恢复默认" },
+			attr: { "aria-label": `恢复默认（${THEME_LABEL[theme]}）` },
 		});
 		setIcon(reset, "rotate-ccw");
 
 		const sync = (persist: boolean) => {
-			const current = this.plugin.settings.blockStyles[key];
-			preview.style.backgroundColor = resolveBlockBackground(current);
+			if (theme === this.activeTheme()) {
+				preview.style.backgroundColor = resolveBlockBackground(
+					this.plugin.settings.blockStyles[key][theme],
+				);
+			}
 			this.plugin.applyBeauty();
 			if (persist) this.plugin.persistSoon();
 		};
 
 		swatch.addEventListener("input", () => {
-			this.plugin.settings.blockStyles[key].color = swatch.value;
-			hex.value = swatch.value;
+			const previous = this.plugin.settings.blockStyles[key][theme];
+			this.plugin.settings.blockStyles[key][theme] = withPreservedAlpha(
+				swatch.value,
+				previous,
+			);
 			sync(true);
 		});
-
-		hex.addEventListener("change", () => {
-			const value = hex.value.trim();
-			if (!parseHexColor(value)) {
-				hex.value = this.currentColor(key);
-				return;
-			}
-			this.plugin.settings.blockStyles[key].color = value;
-			swatch.value = toHex6(value);
-			sync(true);
-		});
-
-		alpha.addEventListener("input", () => {
-			const value = Number(alpha.value);
-			this.plugin.settings.blockStyles[key].opacity = value;
-			alphaText.setText(`${value}%`);
-			sync(false);
-		});
-		alpha.addEventListener("change", () => this.plugin.persistSoon());
 
 		reset.addEventListener("click", () => {
-			const fallback = defaultBlockStyle(level);
-			this.plugin.settings.blockStyles[key] = { ...fallback };
-			swatch.value = toHex6(fallback.color);
-			hex.value = fallback.color;
-			alpha.value = String(fallback.opacity);
-			alphaText.setText(`${fallback.opacity}%`);
+			const fallback = defaultBlockStyle(level)[theme];
+			this.plugin.settings.blockStyles[key][theme] = fallback;
+			swatch.value = toHex6(fallback);
 			sync(true);
 		});
 	}
 
-	private currentColor(key: string): string {
-		return (
-			this.plugin.settings.blockStyles[key]?.color ??
-			defaultBlockStyle(Number(key) as HeadingLevel).color
-		);
-	}
-
-	private currentOpacity(key: string): number {
-		return (
-			this.plugin.settings.blockStyles[key]?.opacity ??
-			defaultBlockStyle(Number(key) as HeadingLevel).opacity
-		);
+	private activeTheme(): Theme {
+		return document.body.hasClass("theme-dark") ? "dark" : "light";
 	}
 }

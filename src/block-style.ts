@@ -2,29 +2,39 @@ export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
 export const HEADING_LEVELS: readonly HeadingLevel[] = [1, 2, 3, 4, 5, 6];
 
-/** 单级标题的整行底色 */
+/** 单级标题的整行底色：浅色 / 深色主题各一个 */
 export interface HeadingBlockStyle {
-	/** hex 颜色，允许 #rgb / #rrggbb / #rrggbbaa */
-	color: string;
-	/** 0~100；颜色自带 alpha 时以颜色为准 */
-	opacity: number;
+	/** 浅色主题用，hex（可带 alpha） */
+	light: string;
+	/** 深色主题用，hex（可带 alpha） */
+	dark: string;
 }
 
-/** 默认底色：同一色相，级别越深越淡，接近主题那种「比正文重一点」的分量 */
-export const DEFAULT_BLOCK_STYLES: Record<string, HeadingBlockStyle> = {
-	"1": { color: "#2d4f76", opacity: 22 },
-	"2": { color: "#2d4f76", opacity: 18 },
-	"3": { color: "#2d4f76", opacity: 15 },
-	"4": { color: "#2d4f76", opacity: 12 },
-	"5": { color: "#2d4f76", opacity: 10 },
-	"6": { color: "#2d4f76", opacity: 8 },
+const BASE_COLOR = "#2d4f76";
+
+/** 级别越深越淡（alpha 字节），与主题那种「比正文重一点」的分量接近 */
+const ALPHA_BY_LEVEL: Record<string, string> = {
+	"1": "40",
+	"2": "36",
+	"3": "2e",
+	"4": "26",
+	"5": "20",
+	"6": "1a",
 };
+
+export const DEFAULT_BLOCK_STYLES: Record<string, HeadingBlockStyle> =
+	Object.fromEntries(
+		HEADING_LEVELS.map((level) => {
+			const color = `${BASE_COLOR}${ALPHA_BY_LEVEL[String(level)]}`;
+			return [String(level), { light: color, dark: color }];
+		}),
+	);
 
 export function defaultBlockStyle(level: HeadingLevel): HeadingBlockStyle {
 	return { ...DEFAULT_BLOCK_STYLES[String(level)] };
 }
 
-/** `#abc` / `#aabbcc` / `#aabbccdd` 都能吃；返回 [r,g,b,a?] */
+/** `#abc` / `#aabbcc` / `#aabbccdd` 都能吃 */
 export function parseHexColor(
 	value: string,
 ): { r: number; g: number; b: number; a: number | null } | null {
@@ -57,20 +67,35 @@ export function toHex6(value: string): string {
 	return `#${hex(parsed.r)}${hex(parsed.g)}${hex(parsed.b)}`;
 }
 
-/** 颜色 + 不透明度 → 可直接写进 CSS 的 rgba() */
-export function resolveBlockBackground(style: HeadingBlockStyle): string {
-	const parsed = parseHexColor(style.color);
+/** 取 alpha 字节（"40" 这种两位十六进制） */
+export function alphaByte(value: string): string {
+	const parsed = parseHexColor(value);
+	if (!parsed || parsed.a === null) return "ff";
+	return Math.round(parsed.a * 255)
+		.toString(16)
+		.padStart(2, "0");
+}
+
+/**
+ * 取色器只给 6 位，透明度存在原值的 alpha 里 —— 换色时保留它，
+ * 不让用户点一下颜色就把半透明变成实心。
+ */
+export function withPreservedAlpha(nextHex6: string, previous: string): string {
+	return `${toHex6(nextHex6)}${alphaByte(previous)}`;
+}
+
+/** hex（可带 alpha）→ 可直接写进 CSS 的 rgba() */
+export function resolveBlockBackground(hex: string): string {
+	const parsed = parseHexColor(hex);
 	if (!parsed) return "transparent";
-
-	const alpha =
-		parsed.a ?? Math.min(100, Math.max(0, style.opacity)) / 100;
-
+	const alpha = parsed.a ?? 1;
 	return `rgba(${parsed.r}, ${parsed.g}, ${parsed.b}, ${Number(alpha.toFixed(3))})`;
 }
 
 /**
- * 补齐/迁移 `blockStyles`：缺级用默认值兜；1.1.0 的单一
- * `blockBackgroundColor` / `blockBackgroundOpacity` 迁移到全部级别。
+ * 补齐/迁移 `blockStyles`：
+ * - 旧格式的单色 `{ color, opacity }` → 浅深两色，alpha 由 opacity 换算；
+ * - 缺级用默认值兜。
  */
 export function ensureBlockStyles(
 	raw: Record<string, unknown>,
@@ -79,30 +104,35 @@ export function ensureBlockStyles(
 		typeof raw.blockBackgroundColor === "string"
 			? raw.blockBackgroundColor
 			: null;
-	const legacyOpacity =
-		typeof raw.blockBackgroundOpacity === "number"
-			? raw.blockBackgroundOpacity
-			: null;
-	const stored = (raw.blockStyles ?? {}) as Record<
-		string,
-		Partial<HeadingBlockStyle>
-	>;
+	const stored = (raw.blockStyles ?? {}) as Record<string, unknown>;
 
 	const out: Record<string, HeadingBlockStyle> = {};
 	for (const level of HEADING_LEVELS) {
 		const key = String(level);
 		const fallback = defaultBlockStyle(level);
-		const current = stored[key] ?? {};
-		out[key] = {
-			color:
-				typeof current.color === "string" && current.color.trim()
-					? current.color
-					: (legacyColor ?? fallback.color),
-			opacity:
-				typeof current.opacity === "number"
-					? current.opacity
-					: (legacyOpacity ?? fallback.opacity),
-		};
+		const current = (stored[key] ?? {}) as Record<string, unknown>;
+
+		if (typeof current.light === "string" && typeof current.dark === "string") {
+			out[key] = { light: current.light, dark: current.dark };
+			continue;
+		}
+
+		// 老格式：单色 + 不透明度
+		const sourceColor =
+			typeof current.color === "string"
+				? current.color
+				: (legacyColor ?? null);
+		if (sourceColor) {
+			const opacity = typeof current.opacity === "number" ? current.opacity : 20;
+			const alpha = Math.round((opacity / 100) * 255)
+				.toString(16)
+				.padStart(2, "0");
+			const merged = `${toHex6(sourceColor)}${alpha}`;
+			out[key] = { light: merged, dark: merged };
+			continue;
+		}
+
+		out[key] = fallback;
 	}
 	return out;
 }
