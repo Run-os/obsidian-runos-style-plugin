@@ -1,6 +1,6 @@
 {
   "name": "runos-style",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Obsidian 标题多级编号：正文（阅读视图 / 实时预览）与大纲面板同步显示序号。",
   "main": "main.js",
   "private": true,
@@ -18,7 +18,6 @@
   ],
   "license": "MIT",
   "devDependencies": {
-    "@codemirror/language": "^6.13.1",
     "@types/node": "^22.10.0",
     "esbuild": "^0.24.2",
     "obsidian": "latest",

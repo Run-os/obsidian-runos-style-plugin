@@ -35,6 +35,9 @@ export class RunosStyleSettingTab extends PluginSettingTab {
 		private readonly plugin: RunosStylePlugin,
 	) {
 		super(app, plugin);
+		// 设置窗左栏的页签图标（lucide 裸 id，宿主自己补前缀）。
+		// 宿主对第三方插件整栏隐藏图标元素，styles.css 只放开我们这一行。
+		this.icon = "list-ordered";
 	}
 
 	display(): void {

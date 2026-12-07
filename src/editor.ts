@@ -1,5 +1,5 @@
-import { syntaxTree } from "@codemirror/language";
 import { RangeSetBuilder, StateEffect } from "@codemirror/state";
+import type { EditorState } from "@codemirror/state";
 import {
 	Decoration,
 	type DecorationSet,
@@ -13,9 +13,6 @@ import { numberHeadings } from "./numbering";
 /** 设置变化后强制重算（改分隔符时不需要动文档） */
 export const forceRenumber = StateEffect.define<null>();
 
-/** 只认 ATX / Setext 标题节点，代码块里的 `# 注释` 不会被算进来 */
-const HEADING_NODE = /^(?:ATX|Setext)Heading([1-6])$/;
-
 export interface NumberingOptions {
 	enabled: boolean;
 	separator: string;
@@ -26,22 +23,85 @@ interface HeadingLine {
 	level: number;
 }
 
-function collectHeadingLines(view: EditorView): HeadingLine[] {
-	const doc = view.state.doc;
+/**
+ * 标题行扫描（不依赖语法树）。
+ *
+ * Obsidian 1.15 的编辑器用的是自己的 Markdown 解析器，`syntaxTree` 里没有
+ * `ATXHeading1` 这类 @codemirror/lang-markdown 的节点名，靠节点名识别标题会
+ * 静默失效（实测：阅读视图有编号、实时预览没有）。所以这里直接扫文本，
+ * 只跳过围栏代码块与文首 frontmatter——那两处是唯一会误判的地方。
+ */
+const ATX_HEADING = /^ {0,3}(#{1,6})(?:[ \t]|$)/;
+const FENCE = /^ {0,3}(`{3,}|~{3,})/;
+const FRONTMATTER_DELIMITER = /^(?:---|\.\.\.)[ \t]*$/;
+const SETEXT_H1 = /^ {0,3}=+[ \t]*$/;
+const SETEXT_H2 = /^ {0,3}-+[ \t]*$/;
+/** 列表项 / 引用行本身不可能是 Setext 标题的正文行 */
+const NON_SETEXT_START = /^ {0,3}(?:[-*+][ \t]|\d+[.)][ \t]|>|#{1,6}[ \t])/;
+
+export function collectHeadingLines(state: EditorState): HeadingLine[] {
+	const doc = state.doc;
 	const lines: HeadingLine[] = [];
 
-	syntaxTree(view.state).iterate({
-		enter: (node) => {
-			const match = HEADING_NODE.exec(node.name);
-			if (!match) return;
-			lines.push({
-				from: doc.lineAt(node.from).from,
-				level: Number(match[1]),
-			});
-			// 标题节点内部不再有标题，省掉遍历子树
-			return false;
-		},
-	});
+	let fence: string | null = null;
+	let inFrontmatter = false;
+
+	for (let n = 1; n <= doc.lines; n += 1) {
+		const line = doc.line(n);
+		const text = line.text;
+
+		if (
+			n === 1 &&
+			text.startsWith("---") &&
+			FRONTMATTER_DELIMITER.test(text)
+		) {
+			inFrontmatter = true;
+			continue;
+		}
+		if (inFrontmatter) {
+			if (FRONTMATTER_DELIMITER.test(text)) inFrontmatter = false;
+			continue;
+		}
+
+		const fenceMatch = FENCE.exec(text);
+		if (fence !== null) {
+			// 只有同字符、长度不短于开围栏的闭合行才算结束
+			if (
+				fenceMatch &&
+				fenceMatch[1][0] === fence[0] &&
+				fenceMatch[1].length >= fence.length
+			) {
+				fence = null;
+			}
+			continue;
+		}
+		if (fenceMatch) {
+			fence = fenceMatch[1];
+			continue;
+		}
+
+		const atx = ATX_HEADING.exec(text);
+		if (atx) {
+			lines.push({ from: line.from, level: atx[1].length });
+			continue;
+		}
+
+		// Setext 标题：正文行的下一行是 === 或 ---
+		if (
+			n < doc.lines &&
+			text.trim().length > 0 &&
+			!NON_SETEXT_START.test(text)
+		) {
+			const underline = doc.line(n + 1).text;
+			if (SETEXT_H1.test(underline)) {
+				lines.push({ from: line.from, level: 1 });
+				continue;
+			}
+			if (SETEXT_H2.test(underline)) {
+				lines.push({ from: line.from, level: 2 });
+			}
+		}
+	}
 
 	return lines;
 }
@@ -52,7 +112,7 @@ function buildDecorations(
 ): DecorationSet {
 	if (!options.enabled) return Decoration.none;
 
-	const lines = collectHeadingLines(view);
+	const lines = collectHeadingLines(view.state);
 	if (lines.length === 0) return Decoration.none;
 
 	const numbers = numberHeadings(lines, options.separator);
@@ -74,9 +134,7 @@ function buildDecorations(
  * 由 styles.css 的 `::before` 显示。CodeMirror 自己负责虚拟化与重绘，
  * 比分头去 patch DOM 稳。
  */
-export function headingNumberingExtension(
-	getOptions: () => NumberingOptions,
-) {
+export function headingNumberingExtension(getOptions: () => NumberingOptions) {
 	return ViewPlugin.fromClass(
 		class {
 			decorations: DecorationSet;

@@ -7,6 +7,19 @@
    ========================================================================== */
 
 /* ---------------------------------------------------------------------------
+   0. 设置页图标
+   宿主在 `.vertical-tab-nav-item-icon` 上对第三方插件统一 `display: none`，
+   这里按页签 id（runos-style）只放开我们自己那一行，其余插件行保持纯文字。
+   规则 specificity 高于宿主的隐藏规则，不需要 !important；宿主改版后
+   元素消失就自动退回纯文字，不影响任何功能。
+   --------------------------------------------------------------------------- */
+.vertical-tab-header-group-items[data-section="community-plugins"]
+	.vertical-tab-nav-item[data-setting-id="runos-style"]
+	.vertical-tab-nav-item-icon {
+	display: flex;
+}
+
+/* ---------------------------------------------------------------------------
    1. 序号本体
    阅读视图 / 嵌入笔记 / Canvas 卡片（.markdown-rendered）、实时预览标题行、
    大纲面板条目，三处共用一套样式。
@@ -14,7 +27,7 @@
 .markdown-rendered :is(h1, h2, h3, h4, h5, h6)[data-hn]::before,
 .markdown-source-view.mod-cm6.is-live-preview .cm-line[data-hn]::before,
 .tree-item-inner[data-hn]::before {
-	content: attr(data-hn) " ";
+	content: attr(data-hn) " " !important;
 
 	/* 防主题抢占：Blue Topaz 等把 h1:hover::before 用来画「H1」小标签，
 	   与序号共用同一个伪元素。统一重置为「纯内联文本」，标题本体的字号 /
