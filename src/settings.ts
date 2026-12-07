@@ -200,6 +200,7 @@ export class RunosStyleSettingTab extends PluginSettingTab {
 							...HEADING_LEVELS.map((level) => {
 								const defaults = defaultBlockStyle(level);
 								return {
+									type: "page" as const,
 									name: `标题 ${level}`,
 									desc: `默认（浅色）: ${defaults.light}　默认（深色）: ${defaults.dark}`,
 									visible: () =>
