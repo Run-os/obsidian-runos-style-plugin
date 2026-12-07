@@ -10,22 +10,20 @@ export interface HeadingBlockStyle {
 	dark: string;
 }
 
-const BASE_COLOR = "#2d4f76";
-
-/** 级别越深越淡（alpha 字节），与主题那种「比正文重一点」的分量接近 */
-const ALPHA_BY_LEVEL: Record<string, string> = {
-	"1": "40",
-	"2": "36",
-	"3": "2e",
-	"4": "26",
-	"5": "20",
-	"6": "1a",
+/** 六级标题的默认底色（不透明，透明度可在「标题 N」里用百分比调） */
+const DEFAULT_COLORS: Record<string, string> = {
+	"1": "#301928",
+	"2": "#342621",
+	"3": "#242c25",
+	"4": "#1b1f2f",
+	"5": "#1f1a2e",
+	"6": "#23222a",
 };
 
 export const DEFAULT_BLOCK_STYLES: Record<string, HeadingBlockStyle> =
 	Object.fromEntries(
 		HEADING_LEVELS.map((level) => {
-			const color = `${BASE_COLOR}${ALPHA_BY_LEVEL[String(level)]}`;
+			const color = `${DEFAULT_COLORS[String(level)]}ff`;
 			return [String(level), { light: color, dark: color }];
 		}),
 	);

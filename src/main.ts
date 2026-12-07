@@ -21,6 +21,9 @@ import {
 /** 阅读视图的重渲染不给插件发事件，靠 DOM 观察兜底；合并成一次刷新 */
 const REFRESH_DEBOUNCE_MS = 200;
 
+/** 配色迁移版本：换默认配色时 +1，老配置会自动跟上 */
+const COLOR_VERSION = 2;
+
 export default class RunosStylePlugin extends Plugin {
 	settings: RunosStyleSettings = { ...DEFAULT_SETTINGS };
 
@@ -110,9 +113,9 @@ export default class RunosStylePlugin extends Plugin {
 		const raw = ((await this.loadData()) ?? {}) as Partial<RunosStyleSettings> &
 			Record<string, unknown>;
 
-		// 1.9.3 的一次性迁移：把六级配色统一回默认值。
-		// 只跑一次（跑完置 colorReset），之后用户的改动不会再被覆盖。
-		const resetColors = raw.colorReset !== true;
+		// 配色迁移：版本号落后就重置成当前默认色，跑完置为新版本。
+		// 只在版本变化时执行一次，之后用户的改动不会再被覆盖。
+		const resetColors = raw.colorVersion !== COLOR_VERSION;
 
 		this.settings = {
 			...DEFAULT_SETTINGS,
@@ -121,12 +124,13 @@ export default class RunosStylePlugin extends Plugin {
 			blockStyles: resetColors
 				? cloneDefaultBlockStyles()
 				: ensureBlockStyles(raw),
-			colorReset: true,
+			colorVersion: COLOR_VERSION,
 		};
 		this.settings.separator = normalizeSeparator(this.settings.separator);
 
-		// 1.1.0 的两个遗留字段，顺手清掉，别留在 data.json 里误导人
+		// 旧版本遗留的字段，顺手清掉，别留在 data.json 里误导人
 		const bag = this.settings as unknown as Record<string, unknown>;
+		delete bag.colorReset;
 		delete bag.blockBackgroundColor;
 		delete bag.blockBackgroundOpacity;
 

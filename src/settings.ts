@@ -30,10 +30,10 @@ export interface RunosStyleSettings {
 	/** 各级标题的底色，键是 "1"~"6" */
 	blockStyles: Record<string, HeadingBlockStyle>;
 	/**
-	 * 一次性迁移标记：1.9.3 起把配色统一回默认值。
-	 * 缺失即为老数据，启动时重置一次并置 true，之后不再覆盖用户的自定义色。
+	 * 配色迁移版本。1.9.4 把默认色换成新的六级配色，缺失或过旧就重置一次，
+	 * 之后置为当前版本，不再覆盖用户的自定义色。
 	 */
-	colorReset?: boolean;
+	colorVersion?: number;
 }
 
 export const DEFAULT_SETTINGS: RunosStyleSettings = {

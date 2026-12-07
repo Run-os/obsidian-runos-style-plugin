@@ -71,6 +71,8 @@
 
 「标题 N」是 `type: "page"` 条目，子页面是自定义的 `SettingPage`（`LevelColorPage`）。**自定义 `SettingPage` 没有公开的导航 API**，所以「卡片里的可点击行」只能由声明式定义产生。
 
+默认六级底色（不透明）：`#301928` / `#342621` / `#242c25` / `#1b1f2f` / `#1f1a2e` / `#23222a`。改默认值后要把 `src/main.ts` 里的 `COLOR_VERSION` 加一，老配置才会自动跟上，否则用户手里仍是旧的。
+
 取色用的是 Obsidian **原生**的 `Setting.addColorPicker`（即 `<input type="color">`，弹系统色板 / 吸管）。但那个系统面板显示的是 RGB/HSL，是操作系统的 UI、插件改不了——所以行里另放一个 **HEX 输入框**，默认以十六进制展示当前值，也能直接键入：
 
 ```
