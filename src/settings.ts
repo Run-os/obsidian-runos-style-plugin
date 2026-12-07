@@ -1,4 +1,4 @@
-import { App, PluginSettingTab, Setting } from "obsidian";
+import { App, PluginSettingTab, type SettingDefinitionItem } from "obsidian";
 
 import type RunosStylePlugin from "./main";
 
@@ -29,6 +29,12 @@ export function normalizeSeparator(value: string): string {
 	return trimmed.length > 0 ? trimmed : DEFAULT_SETTINGS.separator;
 }
 
+/**
+ * 设置界面：一级只放一个入口「标题编号」，具体开关都在二级页面里。
+ *
+ * 用 1.13 起的声明式定义（`getSettingDefinitions`）而不是手写 `display()`：
+ * 宿主负责渲染、搜索、以及每行的取值/存值，我们只声明控件和 key。
+ */
 export class RunosStyleSettingTab extends PluginSettingTab {
 	constructor(
 		app: App,
@@ -40,77 +46,96 @@ export class RunosStyleSettingTab extends PluginSettingTab {
 		this.icon = "list-ordered";
 	}
 
-	display(): void {
-		const { containerEl } = this;
-		containerEl.empty();
+	getSettingDefinitions(): SettingDefinitionItem[] {
+		return [
+			{
+				type: "page",
+				name: "标题编号",
+				desc: "正文与大纲面板的序号显示",
+				items: [
+					{
+						type: "group",
+						heading: "显示范围",
+						items: [
+							{
+								name: "正文编号",
+								desc: "阅读视图与实时预览中，给 h1~h6 标题加序号。",
+								control: {
+									type: "toggle",
+									key: "enableBody",
+									defaultValue: true,
+								},
+							},
+							{
+								name: "大纲编号",
+								desc: "核心插件「大纲」面板里的标题同步显示序号。",
+								control: {
+									type: "toggle",
+									key: "enableOutline",
+									defaultValue: true,
+								},
+							},
+						],
+					},
+					{
+						type: "group",
+						heading: "外观",
+						items: [
+							{
+								name: "序号分隔符",
+								desc: "默认英文句点，例如换成「-」得到 1-2-3。",
+								control: {
+									type: "text",
+									key: "separator",
+									defaultValue: ".",
+									placeholder: ".",
+									validate: (value) =>
+										value.trim().length > 0
+											? undefined
+											: "分隔符不能为空",
+								},
+							},
+							{
+								name: "序号弱化",
+								desc: "序号用更淡的颜色显示，标题文字保持原样。",
+								control: {
+									type: "toggle",
+									key: "weakColor",
+									defaultValue: false,
+								},
+							},
+							{
+								name: "隐藏 H1~H6 标签",
+								desc: "清掉实时预览标题行里的「H1」类小标记（Blue Topaz 等主题会画），避免与序号叠在一起。",
+								control: {
+									type: "toggle",
+									key: "hideHeadingLabels",
+									defaultValue: true,
+								},
+							},
+						],
+					},
+					{
+						type: "group",
+						heading: "编号规则",
+						items: [
+							{
+								name: "按 h1~h6 级别嵌套",
+								desc: "父级出现时其所有子级归零；跳级补 0（1.2.0.1）；文档不以 h1 开头时首段带前导 0（0.0.1）。",
+							},
+						],
+					},
+				],
+			},
+		];
+	}
 
-		new Setting(containerEl)
-			.setName("正文编号")
-			.setDesc("阅读视图与实时预览中，给 h1~h6 标题加序号。")
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.enableBody)
-					.onChange(async (value) => {
-						this.plugin.settings.enableBody = value;
-						await this.plugin.saveSettings();
-					}),
-			);
+	getControlValue(key: string): unknown {
+		return (this.plugin.settings as unknown as Record<string, unknown>)[key];
+	}
 
-		new Setting(containerEl)
-			.setName("大纲编号")
-			.setDesc("右侧大纲面板（核心插件 Outline）中的标题同步显示序号。")
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.enableOutline)
-					.onChange(async (value) => {
-						this.plugin.settings.enableOutline = value;
-						await this.plugin.saveSettings();
-					}),
-			);
-
-		new Setting(containerEl)
-			.setName("序号分隔符")
-			.setDesc("默认英文句点。留空则回落到「.」。")
-			.addText((text) =>
-				text
-					.setPlaceholder(".")
-					.setValue(this.plugin.settings.separator)
-					.onChange(async (value) => {
-						this.plugin.settings.separator = normalizeSeparator(value);
-						await this.plugin.saveSettings();
-					}),
-			);
-
-		new Setting(containerEl)
-			.setName("序号弱化")
-			.setDesc("序号用更淡的颜色显示，标题文字保持原样。")
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.weakColor)
-					.onChange(async (value) => {
-						this.plugin.settings.weakColor = value;
-						await this.plugin.saveSettings();
-					}),
-			);
-
-		new Setting(containerEl)
-			.setName("隐藏 H1~H6 标签")
-			.setDesc(
-				"清掉实时预览标题行里的「H1」类小标记（Blue Topaz 等主题会画），避免与序号叠在一起。",
-			)
-			.addToggle((toggle) =>
-				toggle
-					.setValue(this.plugin.settings.hideHeadingLabels)
-					.onChange(async (value) => {
-						this.plugin.settings.hideHeadingLabels = value;
-						await this.plugin.saveSettings();
-					}),
-			);
-
-		new Setting(containerEl)
-			.setName("编号规则")
-			.setDesc(
-				"按 h1~h6 的级别嵌套：父级出现时其所有子级归零。跳级补 0（1.2.0.1）；文档不以 h1 开头时首段带前导 0（0.0.1）。",
-			);
+	async setControlValue(key: string, value: unknown): Promise<void> {
+		(this.plugin.settings as unknown as Record<string, unknown>)[key] = value;
+		await this.plugin.saveSettings();
 	}
 }
