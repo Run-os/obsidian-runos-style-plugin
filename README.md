@@ -67,7 +67,9 @@
 | 标题 1~6 | 收起 | 六组分组默认折叠，点标题展开 |
 | └ 标题 N 颜色 | `#2d4f7640` ~ `#2d4f761a` | 「浅色 / 深色」两格，各带复位按钮，形态同 Style Settings 的 `variable-themed-color` |
 
-透明度写在 8 位 hex 的末两位（h1 ≈ 25% → h6 ≈ 10%），换色时保留原有 alpha，点复位回到默认值。深色/浅色两格分别作用于 `body.theme-dark` 与 `body.theme-light`。
+透明度写在 8 位 hex 的末两位（h1 ≈ 25% → h6 ≈ 10%）。深色/浅色两格分别作用于 `body.theme-dark` 与 `body.theme-light`。
+
+点色块弹出的是 **Pickr 1.10.3**（nano 主题）——Style Settings 里那个取色浮层内部打包的也是它，所以色板、色相条、透明度条、HEXA/RGBA/HSLA 切换、保存/取消都一样。样式随插件 `styles.css` 注入，且所有选择器都加了 `.runos-picker` 前缀，不会干扰 Style Settings 自己的浮层。
 
 主题自带的「hN 背景」（Style Settings → 2.2.3 文内标题）在实时预览里只作用在行内 `span` 上，底色只包住文字；这里的块背景铺满整行，并带行内留白与圆角。
 

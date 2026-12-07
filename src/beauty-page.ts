@@ -1,3 +1,4 @@
+import Pickr from "@simonwep/pickr";
 import { Setting, SettingPage, setIcon } from "obsidian";
 
 import {
@@ -6,8 +7,6 @@ import {
 	type HeadingLevel,
 	defaultBlockStyle,
 	resolveBlockBackground,
-	toHex6,
-	withPreservedAlpha,
 } from "./block-style";
 import type RunosStylePlugin from "./main";
 
@@ -15,14 +14,41 @@ type Theme = "light" | "dark";
 
 const THEME_LABEL: Record<Theme, string> = { light: "浅色", dark: "深色" };
 
+/** Pickr 的 `on()` 回调声明成 `Function`，这里只取用到的部分 */
+type PickerColor = { toHEXA(): { toString(): string } };
+
+/**
+ * 取色浮层的中文文案。Pickr 默认是 Save / Cancel，这里对齐 Style Settings
+ * 那套汉化后的样子。
+ */
+const PICKR_I18N: Record<string, string> = {
+	"btn:save": "保存",
+	"btn:cancel": "取消",
+	"aria:btn:save": "保存并关闭",
+	"aria:btn:cancel": "取消并关闭",
+	"aria:input": "颜色值",
+};
+
+/** 统一成小写 `#rrggbb` / `#rrggbbaa`，和默认值格式一致 */
+function normalizeHex(value: string): string {
+	const trimmed = value.trim().toLowerCase();
+	if (!trimmed.startsWith("#")) return `#${trimmed}`;
+	return trimmed;
+}
+
 /**
  * 「美化」二级页面。
  *
- * 取色控件照 Style Settings 的 `variable-themed-color` 做：一行 = 名称 + 两行默认值，
- * 右侧是「浅色」「深色」两格，每格一个色块加一枚复位按钮。分组默认折叠。
+ * 布局照 Style Settings 的 `variable-themed-color`：一行 = 名称 + 两行默认值，
+ * 右侧「浅色」「深色」两格，每格一个色块加一枚复位按钮，分组默认折叠。
+ *
+ * 点色块弹的是 Pickr —— Style Settings 内部打包的也是它（`pcr-` 那套类名），
+ * 所以饱和度面板、色相条、透明度条、HEXA/RGBA/HSLA 切换、保存/取消都一致。
  */
 export class BeautySettingPage extends SettingPage {
 	title = "美化";
+
+	private pickers: Pickr[] = [];
 
 	constructor(private readonly plugin: RunosStylePlugin) {
 		super();
@@ -30,6 +56,7 @@ export class BeautySettingPage extends SettingPage {
 
 	display(): void {
 		const { containerEl } = this;
+		this.destroyPickers();
 		containerEl.empty();
 		containerEl.addClass("runos-beauty");
 
@@ -51,6 +78,12 @@ export class BeautySettingPage extends SettingPage {
 		for (const level of HEADING_LEVELS) {
 			this.renderLevel(containerEl, level);
 		}
+	}
+
+	/** 页面被收起/设置窗关闭时，Pickr 的浮层挂在 body 上，得手动销毁 */
+	hide(): void {
+		this.destroyPickers();
+		super.hide();
 	}
 
 	private renderLevel(parent: HTMLElement, level: HeadingLevel): void {
@@ -110,14 +143,64 @@ export class BeautySettingPage extends SettingPage {
 		const key = String(level);
 		const box = parent.createDiv({ cls: `runos-color-box is-${theme}` });
 
-		const swatch = box.createEl("input", {
+		const swatch = box.createDiv({
 			cls: "runos-color-swatch",
 			attr: {
-				type: "color",
+				role: "button",
 				"aria-label": `标题 ${level} ${THEME_LABEL[theme]}底色`,
 			},
 		});
-		swatch.value = toHex6(this.plugin.settings.blockStyles[key][theme]);
+
+		const sync = (value: string, persist: boolean) => {
+			this.plugin.settings.blockStyles[key][theme] = value;
+			if (theme === this.activeTheme()) {
+				preview.style.backgroundColor = resolveBlockBackground(value);
+			}
+			this.plugin.applyBeauty();
+			if (persist) this.plugin.persistSoon();
+		};
+
+		// Pickr 创建前先手工铺个色，让用户没点开也知道当前值
+		swatch.style.setProperty(
+			"--pcr-color",
+			resolveBlockBackground(this.plugin.settings.blockStyles[key][theme]),
+		);
+
+		// 懒创建：只有真的点过色块才实例化，避免六个分组各挂两个浮层
+		let picker: Pickr | null = null;
+		let before = "";
+
+		swatch.addEventListener("click", () => {
+			if (picker) return;
+			before = this.plugin.settings.blockStyles[key][theme];
+			picker = this.createPicker(swatch, before);
+			this.pickers.push(picker);
+
+			picker.on("show", () => {
+				before = this.plugin.settings.blockStyles[key][theme];
+			});
+			picker.on("change", (color: PickerColor | null) => {
+				if (!color) return;
+				sync(normalizeHex(color.toHEXA().toString()), false);
+			});
+			picker.on("save", (color: PickerColor | null, instance: Pickr) => {
+				const value = color
+					? normalizeHex(color.toHEXA().toString())
+					: this.plugin.settings.blockStyles[key][theme];
+				sync(value, false);
+				this.plugin.persistNow();
+				instance.hide();
+			});
+			picker.on("cancel", (_color: PickerColor | null, instance: Pickr) => {
+				sync(before, false);
+				instance.setColor(before, true);
+				instance.hide();
+			});
+
+			// Pickr 的 DOM 是在下一帧才挂到 body 上，so 首次打开等 init 再说；
+			// 同一次 click 里后注册的监听也不会再触发，只能自己开
+			picker.on("init", (instance: Pickr) => instance.show());
+		});
 
 		const reset = box.createDiv({
 			cls: "clickable-icon runos-color-reset",
@@ -125,31 +208,54 @@ export class BeautySettingPage extends SettingPage {
 		});
 		setIcon(reset, "rotate-ccw");
 
-		const sync = (persist: boolean) => {
-			if (theme === this.activeTheme()) {
-				preview.style.backgroundColor = resolveBlockBackground(
-					this.plugin.settings.blockStyles[key][theme],
-				);
-			}
-			this.plugin.applyBeauty();
-			if (persist) this.plugin.persistSoon();
-		};
-
-		swatch.addEventListener("input", () => {
-			const previous = this.plugin.settings.blockStyles[key][theme];
-			this.plugin.settings.blockStyles[key][theme] = withPreservedAlpha(
-				swatch.value,
-				previous,
-			);
-			sync(true);
-		});
-
 		reset.addEventListener("click", () => {
 			const fallback = defaultBlockStyle(level)[theme];
-			this.plugin.settings.blockStyles[key][theme] = fallback;
-			swatch.value = toHex6(fallback);
-			sync(true);
+			sync(fallback, true);
+			picker?.setColor(fallback, true);
+			swatch.style.setProperty("--pcr-color", resolveBlockBackground(fallback));
 		});
+	}
+
+	private createPicker(el: HTMLElement, initial: string): Pickr {
+		return Pickr.create({
+			el,
+			theme: "nano",
+			// styles.css 里的 Pickr 主题都限定在这个类下，不碰 Style Settings 的浮层
+			appClass: "runos-picker",
+			useAsButton: true,
+			default: initial,
+			defaultRepresentation: "HEXA",
+			comparison: false,
+			swatches: [],
+			components: {
+				preview: true,
+				opacity: true,
+				hue: true,
+				interaction: {
+					hex: true,
+					rgba: true,
+					hsla: true,
+					hsva: false,
+					// cmyk: false,
+					input: true,
+					save: true,
+					cancel: true,
+					clear: false,
+				},
+			},
+			i18n: PICKR_I18N,
+		});
+	}
+
+	private destroyPickers(): void {
+		for (const picker of this.pickers) {
+			try {
+				picker.destroyAndRemove();
+			} catch {
+				// 宿主已经把那块 DOM 拆掉了，忽略
+			}
+		}
+		this.pickers = [];
 	}
 
 	private activeTheme(): Theme {

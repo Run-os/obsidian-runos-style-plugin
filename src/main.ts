@@ -96,6 +96,15 @@ export default class RunosStylePlugin extends Plugin {
 		}, 300);
 	}
 
+	/** 点「保存」时立刻落盘，不让去抖计时器留着尾巴 */
+	persistNow(): void {
+		if (this.saveTimer !== null) {
+			window.clearTimeout(this.saveTimer);
+			this.saveTimer = null;
+		}
+		void this.saveData(this.settings);
+	}
+
 	async loadSettings(): Promise<void> {
 		const raw = ((await this.loadData()) ?? {}) as Partial<RunosStyleSettings> &
 			Record<string, unknown>;

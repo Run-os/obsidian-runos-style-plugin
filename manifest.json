@@ -1,7 +1,7 @@
 {
   "id": "runos-style",
   "name": "Runos Style",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "minAppVersion": "1.13.0",
   "description": "为标题自动添加多级序号：正文（阅读视图与实时预览）和大纲面板同步显示。",
   "author": "Runos",
