@@ -1,5 +1,7 @@
 # main 分支推送后，把本仓库内容镜像到 GitHub（Run-os/obsidian-runos-style-plugin）。
 # GitHub 凭证由 bbbbaa/keys 的 github-edit.yml 注入（GIT_USERNAME / GIT_ACCESS_TOKEN）。
+# GitHub 上的提交沿用 CNB 的提交信息和作者，不再写成「同步 <sha>」。
+# 两边的提交 SHA 不同，所以按文件树判断 GitHub 已经同步到哪一次，再把之后的提交逐个重放。
 main:
   push:
     - name: sync to github
@@ -15,20 +17,64 @@ main:
               env | sed 's/=.*//' | grep -E '^(GIT_|GITHUB_)' | sort
               exit 1
             fi
+
+            # 重放需要完整历史；流水线若是浅克隆，先补全
+            git config core.autocrlf false
+            if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+              git fetch --unshallow
+            fi
+
             work=$(mktemp -d)
-            git clone --depth 1 --branch main \
+            git clone --branch main \
               https://github.com/Run-os/obsidian-runos-style-plugin.git "$work"
-            find "$work" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-            tar --exclude=./.git --exclude=./.workbuddy -cf - . | tar -C "$work" -xf -
             git -C "$work" config core.autocrlf false
-            git -C "$work" config user.name "${CNB_COMMITTER:-runos}"
-            git -C "$work" config user.email "${CNB_COMMITTER_EMAIL:-liuyz_0112@outlook.com}"
-            git -C "$work" add -A
-            if git -C "$work" diff --cached --quiet; then
+            before=$(git -C "$work" rev-parse HEAD)
+
+            replay() {
+              sha=$1
+              find "$work" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+              git archive "$sha" | tar -C "$work" -xf -
+              git -C "$work" add -A
+              if git -C "$work" diff --cached --quiet; then
+                return 0
+              fi
+              msg=$(mktemp)
+              git log -1 --format=%B "$sha" > "$msg"
+              GIT_AUTHOR_NAME=$(git log -1 --format=%an "$sha")
+              GIT_AUTHOR_EMAIL=$(git log -1 --format=%ae "$sha")
+              GIT_AUTHOR_DATE=$(git log -1 --format=%aD "$sha")
+              GIT_COMMITTER_NAME=$(git log -1 --format=%cn "$sha")
+              GIT_COMMITTER_EMAIL=$(git log -1 --format=%ce "$sha")
+              GIT_COMMITTER_DATE=$(git log -1 --format=%cD "$sha")
+              export GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_AUTHOR_DATE
+              export GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL GIT_COMMITTER_DATE
+              git -C "$work" commit -F "$msg"
+              rm -f "$msg"
+            }
+
+            gh_tree=$(git -C "$work" rev-parse 'HEAD^{tree}')
+            base=""
+            for sha in $(git rev-list HEAD); do
+              if [ "$(git rev-parse "${sha}^{tree}")" = "$gh_tree" ]; then
+                base=$sha
+                break
+              fi
+            done
+
+            if [ -n "$base" ]; then
+              for sha in $(git rev-list --reverse "${base}..HEAD"); do
+                replay "$sha"
+              done
+            else
+              echo "GitHub 当前内容对不上 CNB 历史，按最新提交同步一次"
+              replay HEAD
+            fi
+
+            if [ "$(git -C "$work" rev-parse HEAD)" = "$before" ]; then
               echo "与 GitHub 内容一致，无需推送"
               exit 0
             fi
-            git -C "$work" commit -m "同步 ${CNB_COMMIT_SHORT:-latest}"
+
             askpass=$(mktemp)
             cat > "$askpass" <<'EOF'
             #!/bin/sh
