@@ -62,7 +62,7 @@
 
 ## 设置
 
-从 1.10.0 起，所有选项都在 **Style Settings → Runos Style** 里，写法参考 [QuartzFlow](https://github.com/huangcancan-xbc/QuartzFlow) 主题：`styles.css` 头部的 `/* @settings */` 注释里是 YAML 定义，Style Settings 读出来渲染成设置页。开关是挂在 `body` 上的类，数值和颜色是 CSS 变量。插件自己的设置页只剩一个「打开 Style Settings」入口。
+从 1.10.0 起，所有选项都在 **Style Settings → Runos Style** 里，写法参考 [QuartzFlow](https://github.com/huangcancan-xbc/QuartzFlow) 主题：`styles.css` 头部的 `/* @settings */` 注释里是 YAML 定义，Style Settings 读出来渲染成设置页。开关是挂在 `body` 上的类，数值和颜色是 CSS 变量。插件自己不再有设置页（1.10.1 起从设置窗左栏移除）。
 
 没装 Style Settings 时按默认值显示：正文与大纲编号开启、分隔符为句点、块背景和加粗样式关闭。
 
@@ -140,7 +140,6 @@ src/rendered.ts        阅读视图 / 嵌入 / Canvas 的编号
 src/editor.ts          实时预览：CodeMirror 行装饰写 data-hn
 src/outline.ts         大纲面板编号（文本匹配 metadataCache 的 headings）
 src/style-settings.ts  从 body 读编号配置；旧 data.json 迁移到 Style Settings
-src/settings.ts        插件设置页（只有「打开 Style Settings」入口）
 styles.css             显示层样式 + Style Settings 的 @settings 定义
 ```
 

@@ -4,7 +4,6 @@ import { MarkdownView, Plugin } from "obsidian";
 import { forceRenumber, headingNumberingExtension } from "./editor";
 import { clearOutlines, refreshOutlines } from "./outline";
 import { clearRendered, refreshRendered } from "./rendered";
-import { RunosStyleSettingTab } from "./settings";
 import {
 	type NumberingConfig,
 	applyDefaultClasses,
@@ -34,8 +33,6 @@ export default class RunosStylePlugin extends Plugin {
 				separator: this.config.separator,
 			})),
 		);
-
-		this.addSettingTab(new RunosStyleSettingTab(this.app, this));
 
 		this.registerEvent(
 			this.app.workspace.on("layout-change", () => this.scheduleRefresh()),

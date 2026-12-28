@@ -1,6 +1,6 @@
 import type { App, Plugin } from "obsidian";
 
-/** Style Settings 的插件 id，也是它设置页签的 id */
+/** Style Settings 的插件 id */
 export const STYLE_SETTINGS_ID = "obsidian-style-settings";
 /** styles.css 里 `@settings` 块的 id，Style Settings 存值时用它做前缀 */
 export const SECTION_ID = "runos-style";
@@ -78,10 +78,6 @@ interface AppInternals {
 		enabledPlugins?: Set<string>;
 		getPlugin(id: string): unknown;
 	};
-	setting?: {
-		open(): void;
-		openTabById(id: string): unknown;
-	};
 }
 
 function internals(app: App): AppInternals {
@@ -90,13 +86,6 @@ function internals(app: App): AppInternals {
 
 export function isStyleSettingsEnabled(app: App): boolean {
 	return internals(app).plugins?.enabledPlugins?.has(STYLE_SETTINGS_ID) ?? false;
-}
-
-export function openStyleSettings(app: App): void {
-	const setting = internals(app).setting;
-	if (!setting) return;
-	setting.open();
-	setting.openTabById(STYLE_SETTINGS_ID);
 }
 
 const LEGACY_COLOR_VERSION = 2;
