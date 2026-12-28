@@ -82,6 +82,7 @@
 | --- | --- | --- | --- |
 | 开启块背景 | 开关 | 关 | 给标题**整行**铺底色（阅读视图与实时预览一致）。可在命令面板切换 |
 | 块间距 | 滑块 | 12px | 0~40，相邻两个标题块之间的垂直间隙 |
+| 块圆角 | 滑块 | 3px | 0~16，调到 0 变为直角 |
 | 标题 1~6 底色 | 浅色 / 深色取色器 | 见下 | 带不透明度，输出 8 位 hex |
 
 默认六级底色（浅色深色相同、不透明）：`#301928` / `#342621` / `#242c25` / `#1b1f2f` / `#1f1a2e` / `#23222a`。
@@ -89,6 +90,8 @@
 取色与 QuartzFlow 一致，用 `variable-themed-color` + `format: hex`：每项一对浅色 / 深色取色器，Style Settings 分别写进 `body.theme-light` 与 `body.theme-dark`，切换主题不需要 JS 参与。Style Settings 只输出用户改过的值，所以默认值同时写在 `styles.css` 的 `body { … }` 里兜底，改默认色时 YAML 和这里要一起改。
 
 块间距用的是**透明上下边框**（`border-block` + `background-clip: padding-box`），不是 `margin`：实时预览的 `.cm-line` 上 `margin` 不进 CodeMirror 的行高测量，会把光标和滚动位置算错。同时把标题自身的 `margin-block` 清零，否则阅读视图会叠加主题的 13px、而 h6 是 0，各级不等。
+
+块圆角的写法参考 QuartzFlow 的「界面圆角」：Style Settings 输出 `--runos-hn-block-radius`，`styles.css` 里再定义 `--runos-hn-block-radius-base: var(--runos-hn-block-radius, 3px)`，规则只引用后者，没改过时也有默认值。因为透明边框只在上下，`border-radius` 用斜杠语法分开写：水平半径就是设定值，垂直半径加上 `gap/2`，这样露出来的底色四角是正圆，不会随块间距变成横向的椭圆。
 
 主题自带的「hN 背景」（Style Settings → 2.2.3 文内标题）在实时预览里只作用在行内 `span` 上，底色只包住文字；这里的块背景铺满整行，并带行内留白与圆角。
 

@@ -66,6 +66,15 @@ settings:
     max: 40
     step: 1
     format: px
+  - id: runos-hn-block-radius
+    title: 块圆角
+    description: 往右调，标题块的边角更圆。调到 0 变为直角。
+    type: variable-number-slider
+    default: 3
+    min: 0
+    max: 16
+    step: 1
+    format: px
   - id: runos-block-colors-heading
     title: 各级底色
     type: heading
@@ -176,6 +185,9 @@ body {
 	--runos-hn-block-6: #23222a;
 	--runos-bold-color: #ff5555;
 	--runos-bold-glow-size: 8px;
+
+	/* 圆角照 QuartzFlow 的写法：设置变量 → 带兜底的中间变量 → 规则里只用中间变量 */
+	--runos-hn-block-radius-base: var(--runos-hn-block-radius, 3px);
 }
 
 /* ---------------------------------------------------------------------------
@@ -221,9 +233,11 @@ body.runos-hn-block
 	.markdown-source-view.mod-cm6.is-live-preview
 	.cm-line[data-hn-level] {
 	padding: 0.12em 0.5em;
-	/* 圆角固定 3px。注意 background-clip: padding-box 会把圆角按边框宽度缩掉，
-	   而上下各有 gap/2 的透明边框，所以这里要把它加回去，视觉半径才恒为 3px。 */
-	border-radius: calc(var(--runos-hn-block-gap) / 2 + 3px);
+	/* background-clip: padding-box 下，看到的圆角是外圆角减去边框宽度。
+	   只有上下有 gap/2 的透明边框、左右没有，所以垂直半径要补上 gap/2，
+	   水平半径不补，否则角会被拉成横向的椭圆。 */
+	border-radius: var(--runos-hn-block-radius-base) /
+		calc(var(--runos-hn-block-gap) / 2 + var(--runos-hn-block-radius-base));
 	box-decoration-break: clone;
 	-webkit-box-decoration-break: clone;
 	/* 块间距：透明上下边框，配 background-clip 让边框区不染色。
