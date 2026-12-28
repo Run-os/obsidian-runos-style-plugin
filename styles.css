@@ -1,10 +1,182 @@
+/* @settings
+name: Runos Style
+id: runos-style
+settings:
+
+  - id: runos-numbering-heading
+    title: 标题编号
+    description: 正文与大纲面板的多级序号。
+    type: heading
+    level: 1
+    collapsed: true
+  - id: runos-numbering-scope-heading
+    title: 显示范围
+    type: heading
+    level: 2
+  - id: runos-hn-body
+    title: 开启正文编号
+    description: 阅读视图与实时预览中，给 h1~h6 标题加序号。
+    type: class-toggle
+    default: true
+    addCommand: true
+  - id: runos-hn-outline
+    title: 开启大纲编号
+    description: 核心插件「大纲」面板里的标题同步显示序号。
+    type: class-toggle
+    default: true
+  - id: runos-numbering-look-heading
+    title: 序号外观
+    type: heading
+    level: 2
+  - id: runos-hn-separator
+    title: 序号分隔符
+    description: 默认英文句点，例如换成「-」得到 1-2-3。留空时回落到句点。
+    type: variable-text
+    default: '.'
+    quotes: true
+  - id: runos-hn-weak
+    title: 序号弱化
+    description: 序号用更淡的颜色显示，标题文字保持原样。
+    type: class-toggle
+    default: false
+  - id: runos-hn-hide-labels
+    title: 隐藏 H1~H6 标签
+    description: 清掉实时预览标题行里的「H1」类小标记（Blue Topaz 等主题会画），避免与序号叠在一起。
+    type: class-toggle
+    default: true
+
+  - id: runos-block-heading
+    title: 标题块背景
+    description: 给标题整行铺一层底色，h1~h6 分别配色。
+    type: heading
+    level: 1
+    collapsed: true
+  - id: runos-hn-block
+    title: 开启块背景
+    description: 与主题自带的「hN 背景」不同：主题只给文字那一截上色，这里铺满整行（含行内留白与圆角）。
+    type: class-toggle
+    default: false
+    addCommand: true
+  - id: runos-hn-block-gap
+    title: 块间距
+    description: 相邻两个标题块之间的垂直间隙。往右调，标题块之间空得更多。
+    type: variable-number-slider
+    default: 12
+    min: 0
+    max: 40
+    step: 1
+    format: px
+  - id: runos-block-colors-heading
+    title: 各级底色
+    type: heading
+    level: 2
+  - id: runos-hn-block-1
+    title: 标题 1 底色
+    description: 设置一级标题整行的底色。
+    type: variable-themed-color
+    default-light: '#301928'
+    default-dark: '#301928'
+    format: hex
+    opacity: true
+  - id: runos-hn-block-2
+    title: 标题 2 底色
+    description: 设置二级标题整行的底色。
+    type: variable-themed-color
+    default-light: '#342621'
+    default-dark: '#342621'
+    format: hex
+    opacity: true
+  - id: runos-hn-block-3
+    title: 标题 3 底色
+    description: 设置三级标题整行的底色。
+    type: variable-themed-color
+    default-light: '#242c25'
+    default-dark: '#242c25'
+    format: hex
+    opacity: true
+  - id: runos-hn-block-4
+    title: 标题 4 底色
+    description: 设置四级标题整行的底色。
+    type: variable-themed-color
+    default-light: '#1b1f2f'
+    default-dark: '#1b1f2f'
+    format: hex
+    opacity: true
+  - id: runos-hn-block-5
+    title: 标题 5 底色
+    description: 设置五级标题整行的底色。
+    type: variable-themed-color
+    default-light: '#1f1a2e'
+    default-dark: '#1f1a2e'
+    format: hex
+    opacity: true
+  - id: runos-hn-block-6
+    title: 标题 6 底色
+    description: 设置六级标题整行的底色。
+    type: variable-themed-color
+    default-light: '#23222a'
+    default-dark: '#23222a'
+    format: hex
+    opacity: true
+
+  - id: runos-bold-heading
+    title: 加粗样式
+    description: 把加粗文字渲染成高饱和主色、超粗字重和外发光，参考 Typora phycat 主题。
+    type: heading
+    level: 1
+    collapsed: true
+  - id: runos-bold
+    title: 开启加粗文本样式
+    description: 开启后，正文里的加粗文字更醒目。
+    type: class-toggle
+    default: false
+    addCommand: true
+  - id: runos-bold-color
+    title: 加粗文字颜色
+    description: 光晕和选中背景自动取同色的半透明版本。
+    type: variable-themed-color
+    default-light: '#ff5555'
+    default-dark: '#ff5555'
+    format: hex
+  - id: runos-bold-glow
+    title: 文字光晕
+    description: 在加粗文字外圈加一层同色柔光。深色模式下更明显。
+    type: class-toggle
+    default: true
+  - id: runos-bold-glow-size
+    title: 光晕半径
+    description: 往右调，光晕往外扩得更远。调到 0 等于没有光晕。
+    type: variable-number-slider
+    default: 8
+    min: 0
+    max: 24
+    step: 1
+    format: px
+*/
+
 /* ============================================================================
    Runos Style — 标题多级编号
    ----------------------------------------------------------------------------
    序号由插件算好（见 src/numbering.ts），写进元素上的 data-hn，这里只负责
    显示。CSS 不再做计数，因此父级归零、嵌入笔记重新起算这些逻辑全在 JS 里，
    不受 Chromium 对 counter-reset 作用域的改动影响。
+
+   所有选项都由 Style Settings 驱动（见文件头的 @settings）：开关是 body 上
+   的类，数值与颜色是 CSS 变量。Style Settings 只输出用户改过的值，默认值
+   在下面的 body 规则里兜底。
    ========================================================================== */
+
+body {
+	--runos-hn-block-gap: 12px;
+	--runos-hn-block-1: #301928;
+	--runos-hn-block-2: #342621;
+	--runos-hn-block-3: #242c25;
+	--runos-hn-block-4: #1b1f2f;
+	--runos-hn-block-5: #1f1a2e;
+	--runos-hn-block-6: #23222a;
+	--runos-bold-color: #ff5555;
+	--runos-bold-glow-size: 8px;
+}
 
 /* ---------------------------------------------------------------------------
    0. 设置页图标
@@ -51,11 +223,11 @@
 }
 
 /* ---------------------------------------------------------------------------
-   标题块背景（设置 → 美化 → 块背景）
+   标题块背景（Style Settings → 标题块背景）
    主题自带的「hN 背景」只给文字那一截上色：阅读视图作用在 hN 元素上（块级，
    看起来还行），实时预览作用在行内 `.cm-header-N` 上，只有字宽。这里把底色
    铺到整行 —— 阅读视图给块级 h1~h6，实时预览给 `.cm-line`。
-   颜色来自 `--runos-hn-block-bg`（由「取色 + 不透明度」算好后写在 body 上）。
+   各级颜色是 `--runos-hn-block-N`，浅色 / 深色由 Style Settings 按主题分别输出。
    --------------------------------------------------------------------------- */
 body.runos-hn-block .markdown-rendered :is(h1, h2, h3, h4, h5, h6),
 body.runos-hn-block
@@ -64,13 +236,13 @@ body.runos-hn-block
 	padding: 0.12em 0.5em;
 	/* 圆角固定 3px。注意 background-clip: padding-box 会把圆角按边框宽度缩掉，
 	   而上下各有 gap/2 的透明边框，所以这里要把它加回去，视觉半径才恒为 3px。 */
-	border-radius: calc(var(--runos-hn-block-gap, 12px) / 2 + 3px);
+	border-radius: calc(var(--runos-hn-block-gap) / 2 + 3px);
 	box-decoration-break: clone;
 	-webkit-box-decoration-break: clone;
 	/* 块间距：透明上下边框，配 background-clip 让边框区不染色。
 	   用 border 而不是 margin —— 实时预览的 .cm-line 上 margin 不进
 	   CodeMirror 的行高测量，会导致光标和滚动位置错乱。 */
-	border-block: calc(var(--runos-hn-block-gap, 12px) / 2) solid transparent;
+	border-block: calc(var(--runos-hn-block-gap) / 2) solid transparent;
 	background-clip: padding-box;
 }
 
@@ -82,51 +254,50 @@ body.runos-hn-block
 	margin-block: 0 !important;
 }
 
-/* 各级底色各取一个变量（设置 → 美化 → 标题 N） */
 body.runos-hn-block .markdown-rendered h1,
 body.runos-hn-block
 	.markdown-source-view.mod-cm6.is-live-preview
 	.cm-content .cm-line[data-hn-level="1"] {
-	background-color: var(--runos-hn-block-bg-1, transparent) !important;
+	background-color: var(--runos-hn-block-1) !important;
 }
 
 body.runos-hn-block .markdown-rendered h2,
 body.runos-hn-block
 	.markdown-source-view.mod-cm6.is-live-preview
 	.cm-content .cm-line[data-hn-level="2"] {
-	background-color: var(--runos-hn-block-bg-2, transparent) !important;
+	background-color: var(--runos-hn-block-2) !important;
 }
 
 body.runos-hn-block .markdown-rendered h3,
 body.runos-hn-block
 	.markdown-source-view.mod-cm6.is-live-preview
 	.cm-content .cm-line[data-hn-level="3"] {
-	background-color: var(--runos-hn-block-bg-3, transparent) !important;
+	background-color: var(--runos-hn-block-3) !important;
 }
 
 body.runos-hn-block .markdown-rendered h4,
 body.runos-hn-block
 	.markdown-source-view.mod-cm6.is-live-preview
 	.cm-content .cm-line[data-hn-level="4"] {
-	background-color: var(--runos-hn-block-bg-4, transparent) !important;
+	background-color: var(--runos-hn-block-4) !important;
 }
 
 body.runos-hn-block .markdown-rendered h5,
 body.runos-hn-block
 	.markdown-source-view.mod-cm6.is-live-preview
 	.cm-content .cm-line[data-hn-level="5"] {
-	background-color: var(--runos-hn-block-bg-5, transparent) !important;
+	background-color: var(--runos-hn-block-5) !important;
 }
 
 body.runos-hn-block .markdown-rendered h6,
 body.runos-hn-block
 	.markdown-source-view.mod-cm6.is-live-preview
 	.cm-content .cm-line[data-hn-level="6"] {
-	background-color: var(--runos-hn-block-bg-6, transparent) !important;
+	background-color: var(--runos-hn-block-6) !important;
 }
 
 /* ---------------------------------------------------------------------------
-   2. 序号弱化（设置项「序号弱化」打开时挂在 body 上）
+   2. 序号弱化（Style Settings → 标题编号 → 序号弱化）
    --------------------------------------------------------------------------- */
 body.runos-hn-weak .markdown-rendered :is(h1, h2, h3, h4, h5, h6)[data-hn]::before,
 body.runos-hn-weak
@@ -138,7 +309,7 @@ body.runos-hn-weak .tree-item-inner[data-hn]::before {
 }
 
 /* ---------------------------------------------------------------------------
-   3. 隐藏编辑视图标题行里的 H1~H6 级标签（设置项「隐藏 H1~H6 标签」）
+   3. 隐藏编辑视图标题行里的 H1~H6 级标签（Style Settings → 隐藏 H1~H6 标签）
    Blue Topaz 的 clutter-free-headings 会在 span.cm-header-N::before 画出
    「H3」之类的小标记，与序号叠在一起变成「0.0.1 H3 标题」。
    只清标题行内的这个标记，不影响源码模式与折叠图标。
@@ -178,89 +349,41 @@ body.runos-hn-hide-labels
 }
 
 /* ============================================================================
-   设置页「美化」——块间距的数字输入框
-   行样式与卡片都由 Obsidian 原生的 setting-item / group 提供，这里只调输入框。
+   加粗文本样式（参考 Typora phycat 主题，Style Settings → 加粗样式）
+   阅读视图是 <strong>/<b>，实时预览是 CodeMirror 的 .cm-strong（** 标记本身
+   带 .cm-formatting-strong，不在选择器里，所以不会被染色）。
+   光晕与选中背景由主色按比例混出，不单独开取色器，免得两处颜色对不上。
    ========================================================================== */
-.runos-gap-input {
-	width: 6ch;
-	text-align: right;
-	font-variant-numeric: tabular-nums;
+body.runos-bold .markdown-rendered :is(strong, b),
+body.runos-bold .markdown-preview-view :is(strong, b),
+body.runos-bold .cm-strong {
+	font-weight: 900 !important;
+	color: var(--runos-bold-color) !important;
+	transition:
+		color 0.2s ease,
+		text-shadow 0.2s ease;
 }
 
-/* ============================================================================
-   取色行：原生 ColorComponent + 不透明度百分比 + 复位
-   「标题 N」子页面里一行一套，颜色来自 Obsidian 自己的 <input type="color">。
-   ========================================================================== */
-.runos-beauty .runos-color-group {
-	display: flex;
-	align-items: center;
-	gap: var(--size-4-1, 4px);
+body.runos-bold.runos-bold-glow .markdown-rendered :is(strong, b),
+body.runos-bold.runos-bold-glow .markdown-preview-view :is(strong, b),
+body.runos-bold.runos-bold-glow .cm-strong {
+	text-shadow: 0 0 var(--runos-bold-glow-size)
+		color-mix(in srgb, var(--runos-bold-color) 60%, transparent) !important;
 }
 
-/* HEX 输入框：默认就显示十六进制，不必点开系统面板（那个面板只有 RGB/HSL）。
-   只收 6 位 `#rrggbb`，透明度交给右边的百分比。 */
-.runos-beauty .runos-hex-input {
-	width: 8ch;
-	padding: 2px 4px;
-	text-align: center;
-	font-family: var(--font-monospace);
+/* 选中加粗文字：用主色的淡背景，别让红字压在默认的蓝底上 */
+body.runos-bold .markdown-rendered :is(strong, b)::selection,
+body.runos-bold .markdown-preview-view :is(strong, b)::selection,
+body.runos-bold .cm-strong::selection {
+	background-color: color-mix(
+		in srgb,
+		var(--runos-bold-color) 30%,
+		transparent
+	);
+	color: var(--text-on-accent, #fff);
+}
+
+/* 插件设置页里那段「去 Style Settings」的说明 */
+.runos-style-settings-hint code {
 	font-size: var(--font-ui-smaller, 12px);
-	letter-spacing: 0.02em;
-}
-
-.runos-beauty .runos-alpha {
-	display: flex;
-	align-items: center;
-	gap: 1px;
-}
-
-.runos-beauty .runos-alpha-input {
-	width: 5ch;
-	padding: 2px 4px;
-	text-align: right;
-	font-variant-numeric: tabular-nums;
-}
-
-.runos-beauty .runos-alpha-unit {
-	color: var(--text-muted);
-	font-size: var(--font-ui-smaller, 12px);
-}
-
-.runos-beauty .runos-color-reset {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 24px;
-	height: 24px;
-	border-radius: var(--radius-s, 4px);
-	color: var(--text-muted);
-}
-
-.runos-beauty .runos-color-reset:hover {
-	background-color: var(--background-modifier-hover);
-}
-
-.runos-beauty .runos-color-reset .svg-icon {
-	width: var(--icon-s, 16px);
-	height: var(--icon-s, 16px);
-}
-
-
-/* 浅色 / 深色各一套变量：主题类变了就自动换，不用重算 JS */
-body.runos-hn-block {
-	--runos-hn-block-bg-1: var(--runos-hn-block-light-1, transparent);
-	--runos-hn-block-bg-2: var(--runos-hn-block-light-2, transparent);
-	--runos-hn-block-bg-3: var(--runos-hn-block-light-3, transparent);
-	--runos-hn-block-bg-4: var(--runos-hn-block-light-4, transparent);
-	--runos-hn-block-bg-5: var(--runos-hn-block-light-5, transparent);
-	--runos-hn-block-bg-6: var(--runos-hn-block-light-6, transparent);
-}
-
-body.runos-hn-block.theme-dark {
-	--runos-hn-block-bg-1: var(--runos-hn-block-dark-1, transparent);
-	--runos-hn-block-bg-2: var(--runos-hn-block-dark-2, transparent);
-	--runos-hn-block-bg-3: var(--runos-hn-block-dark-3, transparent);
-	--runos-hn-block-bg-4: var(--runos-hn-block-dark-4, transparent);
-	--runos-hn-block-bg-5: var(--runos-hn-block-dark-5, transparent);
-	--runos-hn-block-bg-6: var(--runos-hn-block-dark-6, transparent);
 }

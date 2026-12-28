@@ -34,7 +34,20 @@
 
 ## 安装
 
-手动安装（Release 里的三个文件放到插件目录）：
+### 通过 BRAT 安装（推荐）
+
+[BRAT](https://github.com/TfTHacker/obsidian42-brat) 可以安装未上架社区市场的插件，并自动检查更新。
+
+1. 在「设置 → 第三方插件 → 浏览」里搜索 **BRAT**（Obsidian42 - BRAT），安装并启用；
+2. 命令面板执行 **BRAT: Add a beta plugin for testing**（或在 BRAT 设置页点「Add beta plugin」）；
+3. 仓库地址填 `Run-os/obsidian-runos-style-plugin`，版本选 **Latest version**，确认；
+4. 在「设置 → 第三方插件」里启用 **Runos Style**。
+
+之后 BRAT 会按 GitHub Release 的版本号检查更新；也可以手动执行 **BRAT: Check for updates to all beta plugins and UPDATE**。想锁定某个版本，在第 3 步选具体版本号即可（frozen）。
+
+### 手动安装
+
+把 Release 里的三个文件放到插件目录：
 
 ```text
 <库>/.obsidian/plugins/runos-style/
@@ -45,47 +58,67 @@
 
 然后在「设置 → 第三方插件」里启用 **Runos Style**，并启用核心插件 **大纲（Outline）** 才能看到大纲编号。
 
+调整选项还需要安装 [Style Settings](https://github.com/community-archive/obsidian-style-settings) 插件。
+
 ## 设置
 
-设置界面分两个一级入口，各自进去是二级页面。
+从 1.10.0 起，所有选项都在 **Style Settings → Runos Style** 里，写法参考 [QuartzFlow](https://github.com/huangcancan-xbc/QuartzFlow) 主题：`styles.css` 头部的 `/* @settings */` 注释里是 YAML 定义，Style Settings 读出来渲染成设置页。开关是挂在 `body` 上的类，数值和颜色是 CSS 变量。插件自己的设置页只剩一个「打开 Style Settings」入口。
+
+没装 Style Settings 时按默认值显示：正文与大纲编号开启、分隔符为句点、块背景和加粗样式关闭。
 
 **标题编号**
 
-| 项 | 默认 | 说明 |
-| --- | --- | --- |
-| 正文编号 | 开 | 阅读视图与实时预览的 h1~h6 序号 |
-| 大纲编号 | 开 | 大纲面板条目的序号 |
-| 序号分隔符 | `.` | 留空回落到 `.` |
-| 序号弱化 | 关 | 序号用 `--text-faint` 显示 |
-| 隐藏 H1~H6 标签 | 开 | 清掉 Blue Topaz 等主题在标题行里画的「H3」小标记 |
+| 项 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| 开启正文编号 | 开关 | 开 | 阅读视图与实时预览的 h1~h6 序号。可在命令面板切换 |
+| 开启大纲编号 | 开关 | 开 | 大纲面板条目的序号 |
+| 序号分隔符 | 文本 | `.` | 留空回落到 `.` |
+| 序号弱化 | 开关 | 关 | 序号用 `--text-faint` 显示 |
+| 隐藏 H1~H6 标签 | 开关 | 开 | 清掉 Blue Topaz 等主题在标题行里画的「H3」小标记 |
 
-**美化**
+**标题块背景**
 
-分组「块设置」下是一张卡片（Obsidian 原生 group），行样式与分隔线都由宿主渲染：
+| 项 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| 开启块背景 | 开关 | 关 | 给标题**整行**铺底色（阅读视图与实时预览一致）。可在命令面板切换 |
+| 块间距 | 滑块 | 12px | 0~40，相邻两个标题块之间的垂直间隙 |
+| 标题 1~6 底色 | 浅色 / 深色取色器 | 见下 | 带不透明度，输出 8 位 hex |
 
-| 行 | 形式 | 说明 |
-| --- | --- | --- |
-| 块间距 | 数字输入框 | 0~40，相邻两个标题块之间的垂直间隙 |
-| 块背景 | 开关 | 给标题**整行**铺底色（阅读视图与实时预览一致）。关闭时下面六行隐藏 |
-| 标题 1~6 | 导航条目 | 点进去是独立页面，浅色 / 深色各一行：原生取色器 + 不透明度 + 复位 |
+默认六级底色（浅色深色相同、不透明）：`#301928` / `#342621` / `#242c25` / `#1b1f2f` / `#1f1a2e` / `#23222a`。
 
-「标题 N」是 `type: "page"` 条目，子页面是自定义的 `SettingPage`（`LevelColorPage`）。**自定义 `SettingPage` 没有公开的导航 API**，所以「卡片里的可点击行」只能由声明式定义产生。
-
-默认六级底色（不透明）：`#301928` / `#342621` / `#242c25` / `#1b1f2f` / `#1f1a2e` / `#23222a`。改默认值后要把 `src/main.ts` 里的 `COLOR_VERSION` 加一，老配置才会自动跟上，否则用户手里仍是旧的。
-
-取色用的是 Obsidian **原生**的 `Setting.addColorPicker`（即 `<input type="color">`，弹系统色板 / 吸管）。但那个系统面板显示的是 RGB/HSL，是操作系统的 UI、插件改不了——所以行里另放一个 **HEX 输入框**，默认以十六进制展示当前值，也能直接键入：
-
-```
-浅色主题      #2d4f76   [■]   [ 25 %]   [↺]
-```
-
-- HEX 只收 **6 位**（`#abc` 会展开成 `#aabbcc`）；透明度不在 hex 里重复，交给右边的百分比；
-- 原生取色器的值只有 `#rrggbb`、不带 alpha；存储时拼成 8 位 `#rrggbbaa`，写进 `body` 上的 CSS 变量。深色/浅色两行分别作用于 `body.theme-dark` 与 `body.theme-light`；
-- HEX、百分比、色块三者联动。
+取色与 QuartzFlow 一致，用 `variable-themed-color` + `format: hex`：每项一对浅色 / 深色取色器，Style Settings 分别写进 `body.theme-light` 与 `body.theme-dark`，切换主题不需要 JS 参与。Style Settings 只输出用户改过的值，所以默认值同时写在 `styles.css` 的 `body { … }` 里兜底，改默认色时 YAML 和这里要一起改。
 
 块间距用的是**透明上下边框**（`border-block` + `background-clip: padding-box`），不是 `margin`：实时预览的 `.cm-line` 上 `margin` 不进 CodeMirror 的行高测量，会把光标和滚动位置算错。同时把标题自身的 `margin-block` 清零，否则阅读视图会叠加主题的 13px、而 h6 是 0，各级不等。
 
 主题自带的「hN 背景」（Style Settings → 2.2.3 文内标题）在实时预览里只作用在行内 `span` 上，底色只包住文字；这里的块背景铺满整行，并带行内留白与圆角。
+
+**加粗样式**
+
+把 Markdown 的 `**加粗**` 换成高饱和主色 + 超粗字重 + 外发光，样式参考 Typora 的 phycat 主题：
+
+| 项 | 类型 | 默认 | 说明 |
+| --- | --- | --- | --- |
+| 开启加粗文本样式 | 开关 | 关 | 总开关。可在命令面板切换 |
+| 加粗文字颜色 | 浅色 / 深色取色器 | `#ff5555` | |
+| 文字光晕 | 开关 | 开 | 文字外圈的柔光 |
+| 光晕半径 | 滑块 | 8px | 0~24，越大越外扩 |
+
+- 字重固定 900，不开放调整；
+- 光晕色（主色 60%）和选中背景（主色 30%）用 `color-mix()` 从主色推出，不单独设取色器，避免两处颜色对不上；
+- 阅读视图命中 `.markdown-rendered strong/b`，实时预览命中 CodeMirror 的 `.cm-strong`（`**` 标记本身是 `.cm-formatting-strong`，不在选择器里，不会被染色）；
+- 参考稿里 hover 时的 `padding: 0 2px` 没有照搬：实时预览里它会让文字在鼠标移过时轻微位移，观感比原版更差。
+
+**从旧版本升级**
+
+1.10.0 之前的选项存在插件自己的 `data.json` 里。首次在装了 Style Settings 的库里加载时，插件会把和默认值不同的旧选项一次性搬进 Style Settings，之后 `data.json` 只留一个迁移标记。Style Settings 里已经有 Runos Style 的值时不会覆盖。
+
+**JS 怎么拿到设置**
+
+块背景和加粗样式是纯 CSS，不经过 JS。编号要由 JS 计算，所以插件从 `body` 读取：
+
+- 开关：`runos-hn-body` / `runos-hn-outline` 两个类，默认开启。Style Settings 会按 `default: true` 挂上这些类；没装它时由插件自己补上。Style Settings 在广播 `css-change` **之后**才增删类，所以插件用 `MutationObserver` 盯着 `body` 的 `class` 属性；
+- 分隔符：`getComputedStyle(body)` 读 `--runos-hn-separator`（`quotes: true`，读出后去掉引号），在 `css-change` 事件里刷新；
+- 按 Style Settings 的约定，插件加载后调用 `app.workspace.trigger("parse-style-settings")`，让它重新扫描插件的 CSS。
 
 ## 开发
 
@@ -101,21 +134,28 @@ npm run build      # typecheck + 生产构建（压缩、无 sourcemap）
 ## 目录
 
 ```text
-src/main.ts       插件入口：事件、生命周期、刷新调度
-src/numbering.ts  编号算法（纯函数，无 Obsidian 依赖）
-src/rendered.ts   阅读视图 / 嵌入 / Canvas 的编号
-src/editor.ts     实时预览：CodeMirror 行装饰写 data-hn
-src/outline.ts    大纲面板编号（文本匹配 metadataCache 的 headings）
-src/settings.ts   设置项
-styles.css        显示层样式
+src/main.ts            插件入口：事件、生命周期、刷新调度
+src/numbering.ts       编号算法（纯函数，无 Obsidian 依赖）
+src/rendered.ts        阅读视图 / 嵌入 / Canvas 的编号
+src/editor.ts          实时预览：CodeMirror 行装饰写 data-hn
+src/outline.ts         大纲面板编号（文本匹配 metadataCache 的 headings）
+src/style-settings.ts  从 body 读编号配置；旧 data.json 迁移到 Style Settings
+src/settings.ts        插件设置页（只有「打开 Style Settings」入口）
+styles.css             显示层样式 + Style Settings 的 @settings 定义
 ```
 
 ## 发布
 
 `manifest.json` 的 `version` 同时写进 `versions.json`（`{版本: minAppVersion}`）。推送到 `main`：
 
-1. CNB 仓库经 `.cnb.yml` 流水线镜像到 GitHub；
-2. GitHub Actions 跑 `npm ci && npm run build`，按 `manifest.version` 建同名 Release，附 `main.js`、`manifest.json`、`styles.css`。
+1. CNB 仓库经 `.cnb.yml` 流水线镜像到 GitHub。GitHub 上的提交信息和作者与 CNB 一致；一次推送里有多个提交时，按顺序逐个重放；
+2. GitHub Actions 跑 `npm ci && npm run build`，按 `manifest.version` 建同名 Release，附 `main.js`、`manifest.json`、`styles.css`，更新说明取上一个 tag 以来的提交信息。
+
+BRAT 和 Obsidian 都只认版本号，所以：
+
+- **同一版本只发一次**。该版本的 Release 已存在时工作流直接跳过，不覆盖；改了代码要让用户收到，就要改版本号（`manifest.json`、`package.json`、`versions.json` 三处）；
+- **预发布**：版本号写成 `1.10.1-beta.1` 这类带后缀的形式，会发成 GitHub pre-release，不抢占 Latest。只有在 BRAT 里开启预发布的用户会装到。正式版要比 beta 至少高一个补丁号（如 `1.10.2`），否则 Obsidian 自带的更新检查认不出来；
+- tag、Release 名、`manifest.json` 里的 `version` 保持一致，不带 `v`。
 
 ## License
 
