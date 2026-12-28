@@ -1,5 +1,13 @@
 name: Release plugin
 
+# Obsidian 和 BRAT 都按 manifest.json 的 version 找同名 Release，下载里面的
+# main.js、manifest.json、styles.css。所以：
+# - tag、Release 名、manifest.version 三者必须相同（不带 v）；
+# - 同一版本只发一次，不覆盖。版本号不变时已安装的用户收不到更新，
+#   改了代码要发布就得改版本号；
+# - 版本号带预发布后缀（如 1.10.1-beta.1）时标记为 pre-release，只有在 BRAT
+#   里开启预发布的用户会装到，正式版用户不受影响。
+
 on:
   push:
     branches:
@@ -18,6 +26,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 生成更新说明要用到上一个 tag
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -31,8 +42,9 @@ jobs:
           const fs = require("fs");
           const manifest = JSON.parse(fs.readFileSync("manifest.json", "utf8"));
           const versions = JSON.parse(fs.readFileSync("versions.json", "utf8"));
-          if (!/^\d+\.\d+\.\d+$/.test(manifest.version)) {
-            console.error("manifest.json 的 version 必须是 x.y.z，不能带 v");
+          const match = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.exec(manifest.version);
+          if (!match) {
+            console.error("manifest.json 的 version 必须是 x.y.z 或 x.y.z-beta.n，不能带 v");
             process.exit(1);
           }
           for (const name of ["styles.css"]) {
@@ -47,13 +59,33 @@ jobs:
             );
             process.exit(1);
           }
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, "version=" + manifest.version + "\n");
+          const out = [
+            "version=" + manifest.version,
+            "prerelease=" + (match[1] ? "true" : "false"),
+          ];
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, out.join("\n") + "\n");
           EOF
 
-      - run: npm ci
-      - run: npm run build
+      - name: check existing release
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${{ steps.meta.outputs.version }}"
+          if gh release view "$version" >/dev/null 2>&1; then
+            echo "Release $version 已存在，跳过发布。要发新版请先改 manifest.json 和 versions.json 的版本号。"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.existing.outputs.skip == 'false'
+        run: npm ci
+      - if: steps.existing.outputs.skip == 'false'
+        run: npm run build
 
       - name: pack
+        if: steps.existing.outputs.skip == 'false'
         run: |
           test -s main.js
           mkdir -p dist/runos-style
@@ -62,15 +94,33 @@ jobs:
           zip -r "runos-style-${{ steps.meta.outputs.version }}.zip" runos-style
 
       - name: publish release
+        if: steps.existing.outputs.skip == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           version="${{ steps.meta.outputs.version }}"
-          notes="Obsidian 插件 Runos Style ${version}。
+          notes=$(mktemp)
+          {
+            echo "## 更新内容"
+            echo
+            previous=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+            if [ -n "$previous" ]; then
+              git log --no-merges --format='- %s' "${previous}..HEAD"
+            else
+              git log --no-merges --format='- %s' -20
+            fi
+            echo
+            echo "## 安装"
+            echo
+            echo "- BRAT：在 BRAT 里执行「Add a beta plugin for testing」，填 \`${GITHUB_REPOSITORY}\`。"
+            echo "- 手动：把 main.js、manifest.json、styles.css 放到库的 \`.obsidian/plugins/runos-style/\`，或解压 runos-style-${version}.zip。"
+          } > "$notes"
 
-          把 main.js、manifest.json、styles.css 放到库的 .obsidian/plugins/runos-style/。
-          也可以解压 runos-style-${version}.zip，里面的 runos-style 目录就是插件目录。"
-          gh release delete "$version" --yes --cleanup-tag || true
+          flags="--latest"
+          if [ "${{ steps.meta.outputs.prerelease }}" = "true" ]; then
+            flags="--prerelease --latest=false"
+          fi
+
           gh release create "$version" \
             main.js \
             manifest.json \
@@ -78,5 +128,5 @@ jobs:
             "dist/runos-style-${version}.zip" \
             --target "$GITHUB_SHA" \
             --title "$version" \
-            --notes "$notes" \
-            --latest
+            --notes-file "$notes" \
+            $flags
