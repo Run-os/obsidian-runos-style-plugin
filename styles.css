@@ -383,3 +383,80 @@ body.runos-bold .cm-strong::selection {
 	);
 	color: var(--text-on-accent, #fff);
 }
+
+/* ============================================================================
+   Style Settings 里的分组标题，作用于全部分组，不限本插件。
+   Style Settings 的标题带 data-level（YAML 里的 level）。
+   总标题（level 0）不铺底色；一级标题用一级标题块的底色，二级用二级，
+   更深的级别依次对应，超过六级的沿用六级底色。颜色跟着
+   「标题块背景 → 各级底色」走，浅色 / 深色由 Style Settings 按主题输出。
+   圆角与标题块一致；左右各留一点内边距，文字不贴着底色边缘。
+   底色加 !important：QuartzFlow 等主题会给自己分组里的标题写更高优先级的背景，
+   不加的话那些分组仍显示主题自己的底色。
+   ========================================================================== */
+.style-settings-heading[data-level]:not([data-level="0"]) {
+	padding: 6px 10px;
+	border-radius: var(--runos-hn-block-radius-base);
+}
+
+.style-settings-heading[data-level="1"] {
+	background-color: var(--runos-hn-block-1) !important;
+}
+
+.style-settings-heading[data-level="2"] {
+	background-color: var(--runos-hn-block-2) !important;
+}
+
+.style-settings-heading[data-level="3"] {
+	background-color: var(--runos-hn-block-3) !important;
+}
+
+.style-settings-heading[data-level="4"] {
+	background-color: var(--runos-hn-block-4) !important;
+}
+
+.style-settings-heading[data-level="5"] {
+	background-color: var(--runos-hn-block-5) !important;
+}
+
+.style-settings-heading[data-level]:not([data-level="0"]):not(
+		[data-level="1"]
+	):not([data-level="2"]):not([data-level="3"]):not([data-level="4"]):not(
+		[data-level="5"]
+	) {
+	background-color: var(--runos-hn-block-6) !important;
+}
+
+/* Style Settings 分组标题前的序号，由插件写入。弱化开关与正文序号共用。 */
+.style-settings-heading .runos-ss-hn {
+	margin-right: 0.15em;
+	font-variant-numeric: tabular-nums;
+}
+
+body.runos-hn-weak .style-settings-heading .runos-ss-hn {
+	color: var(--text-faint);
+	font-weight: var(--font-normal, normal);
+}
+
+/* 层级缩进，作用于 Style Settings 里的全部分组，不限本插件。
+   Style Settings 默认给总标题下的内容缩进 34px，这里取消，让一级标题
+   与总标题齐平。从二级开始，每一级的内容容器再缩进 1.25em，逐层累加。 */
+.style-settings-heading[data-level="0"] + .style-settings-container {
+	padding-left: 0;
+}
+
+.style-settings-heading[data-level="0"]
+	+ .style-settings-container
+	.style-settings-collapse-indicator {
+	margin-left: 0;
+}
+
+.style-settings-heading:not([data-level="0"]):not([data-level="1"])
+	+ .style-settings-container {
+	padding-left: 1.25em;
+}
+
+/* 一级标题自己不缩进，但它下面的内容要缩进，所以一级标题后的容器单独写 */
+.style-settings-heading[data-level="1"] + .style-settings-container {
+	padding-left: 1.25em;
+}

@@ -5,6 +5,10 @@ import { forceRenumber, headingNumberingExtension } from "./editor";
 import { clearOutlines, refreshOutlines } from "./outline";
 import { clearRendered, refreshRendered } from "./rendered";
 import {
+	clearStyleSettingsHeadings,
+	refreshStyleSettingsHeadings,
+} from "./style-settings-view";
+import {
 	type NumberingConfig,
 	applyDefaultClasses,
 	clearDefaultClasses,
@@ -21,6 +25,8 @@ export default class RunosStylePlugin extends Plugin {
 
 	private observer: MutationObserver | null = null;
 	private classObserver: MutationObserver | null = null;
+	/** 设置窗口弹出后不在主窗口的 document 里，每个窗口各挂一个观察器 */
+	private readonly styleObservers = new Map<Document, MutationObserver>();
 	private refreshTimer: number | null = null;
 
 	async onload(): Promise<void> {
@@ -72,6 +78,10 @@ export default class RunosStylePlugin extends Plugin {
 			this.config = readNumberingConfig();
 			this.refresh();
 			void this.connectStyleSettings();
+			// 设置窗口可能在插件加载前就开着，也可能之后才弹出
+			this.registerInterval(
+				window.setInterval(() => this.watchSettingDocuments(), 1000),
+			);
 		});
 	}
 
@@ -83,10 +93,13 @@ export default class RunosStylePlugin extends Plugin {
 		}
 		clearRendered();
 		clearOutlines(this.app);
+		clearStyleSettingsHeadings(this.settingScopes());
+		for (const observer of this.styleObservers.values()) observer.disconnect();
+		this.styleObservers.clear();
 		clearDefaultClasses();
 	}
 
-	/** 全量重算：正文容器 + 大纲面板 */
+	/** 全量重算：正文容器 + 大纲面板 + Style Settings 里的分组标题 */
 	refresh(): void {
 		if (this.config.enableBody) {
 			refreshRendered(this.config.separator);
@@ -98,6 +111,56 @@ export default class RunosStylePlugin extends Plugin {
 			refreshOutlines(this.app, this.config.separator);
 		} else {
 			clearOutlines(this.app);
+		}
+
+		// 设置面板里的标题跟正文编号同一个开关：关掉正文编号时这里也去掉序号
+		this.watchSettingDocuments();
+		const scopes = this.settingScopes();
+		if (this.config.enableBody) {
+			refreshStyleSettingsHeadings(this.config.separator, scopes);
+		} else {
+			clearStyleSettingsHeadings(scopes);
+		}
+	}
+
+	/**
+	 * Style Settings 可能出现在三个地方：主窗口的设置弹窗、弹出的独立设置窗口、
+	 * Style Settings 自己的侧栏视图。后两者的 document 不是主窗口的 document。
+	 */
+	private settingScopes(): ParentNode[] {
+		const scopes = new Set<ParentNode>([document, activeDocument]);
+		// 设置窗口弹出成独立窗口时，内容在 setting.win 的 document 里，
+		// 主窗口的 setting.containerEl 是空的。
+		const setting = (
+			this.app as unknown as {
+				setting?: { containerEl?: HTMLElement; win?: Window };
+			}
+		).setting;
+		if (setting?.containerEl) scopes.add(setting.containerEl);
+		if (setting?.win?.document) scopes.add(setting.win.document);
+		for (const leaf of this.app.workspace.getLeavesOfType("style-settings")) {
+			scopes.add(leaf.view.containerEl);
+		}
+		return [...scopes];
+	}
+
+	private watchSettingDocuments(): void {
+		const docs = new Set<Document>();
+		for (const scope of this.settingScopes()) {
+			const doc = scope instanceof Document ? scope : scope.ownerDocument;
+			if (doc && doc !== document) docs.add(doc);
+		}
+		for (const doc of docs) {
+			if (this.styleObservers.has(doc)) continue;
+			const observer = new MutationObserver(() => this.scheduleRefresh());
+			observer.observe(doc.body, { childList: true, subtree: true });
+			this.styleObservers.set(doc, observer);
+			this.scheduleRefresh();
+		}
+		for (const [doc, observer] of this.styleObservers) {
+			if (docs.has(doc)) continue;
+			observer.disconnect();
+			this.styleObservers.delete(doc);
 		}
 	}
 

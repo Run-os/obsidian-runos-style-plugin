@@ -66,6 +66,12 @@
 
 没装 Style Settings 时按默认值显示：正文与大纲编号开启、分隔符为句点、块背景和加粗样式关闭。
 
+Style Settings 里的分组标题带底色，作用于全部分组。总标题不铺底色；一级标题用一级标题块的底色，二级用二级，更深的级别依次对应，超过六级的沿用六级底色。改「标题块背景 → 各级底色」时这里会跟着变。
+
+缩进和标题序号同样作用于 Style Settings 里的全部分组。Style Settings 默认把总标题下的内容缩进 34px，这里取消，一级标题与总标题齐平；从二级开始，每一级内容再缩进 1.25em。序号由插件写进标题，每个总标题（一个插件或主题）下面单独从 1 起算，规则、分隔符和「开启正文编号」开关都与正文编号相同。「序号弱化」打开时这里的序号同样变淡。
+
+QuartzFlow 和 Blue Topaz 的做法不同，但都只是 CSS：Style Settings 给每个分组标题加上 `data-id` 和 `data-level`，主题据此上色。QuartzFlow 给一级标题加主题强调色的淡底（`--quartzflow-gold` 10%）和左侧色条；Blue Topaz 不改背景，而是把一至四级标题的文字分别设成 `--h2-color` 到 `--h5-color`。
+
 **标题编号**
 
 | 项 | 类型 | 默认 | 说明 |
@@ -143,6 +149,7 @@ src/rendered.ts        阅读视图 / 嵌入 / Canvas 的编号
 src/editor.ts          实时预览：CodeMirror 行装饰写 data-hn
 src/outline.ts         大纲面板编号（文本匹配 metadataCache 的 headings）
 src/style-settings.ts  从 body 读编号配置；旧 data.json 迁移到 Style Settings
+src/style-settings-view.ts  Style Settings 面板里分组标题的编号
 styles.css             显示层样式 + Style Settings 的 @settings 定义
 ```
 
