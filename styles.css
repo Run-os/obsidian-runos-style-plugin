@@ -188,6 +188,7 @@ body {
 
 	/* 圆角照 QuartzFlow 的写法：设置变量 → 带兜底的中间变量 → 规则里只用中间变量 */
 	--runos-hn-block-radius-base: var(--runos-hn-block-radius, 3px);
+
 }
 
 /* ---------------------------------------------------------------------------
@@ -195,8 +196,10 @@ body {
    阅读视图 / 嵌入笔记 / Canvas 卡片（.markdown-rendered）、实时预览标题行、
    大纲面板条目，三处共用一套样式。
    --------------------------------------------------------------------------- */
-.markdown-rendered :is(h1, h2, h3, h4, h5, h6)[data-hn]::before,
-.markdown-source-view.mod-cm6.is-live-preview .cm-line[data-hn]::before,
+.markdown-rendered :is(h1, h2, h3, h4, h5, h6)[data-hn]:not(:has(> .runos-hn))::before,
+.markdown-source-view.mod-cm6.is-live-preview
+	.cm-line[data-hn]:not(:has(.cm-header[data-hn]))::before,
+.markdown-source-view.mod-cm6.is-live-preview .cm-header[data-hn]::before,
 .tree-item-inner[data-hn]::before {
 	content: attr(data-hn) " " !important;
 
@@ -219,6 +222,20 @@ body {
 	font-size: inherit !important;
 	font-weight: inherit !important;
 	line-height: inherit !important;
+}
+
+/* ---------------------------------------------------------------------------
+   折叠符号放到序号前面
+   折叠三角画在标题内容起点的左侧。序号如果生成在折叠控件前面，三角会盖住序号。
+   阅读视图把序号做成折叠三角后面的节点；实时预览把序号画在三角后面的标题文字上。
+   三角留在原来的位置，序号排到它后面。
+   --------------------------------------------------------------------------- */
+.markdown-rendered :is(h1, h2, h3, h4, h5, h6)[data-hn]:has(> .runos-hn)::before {
+	content: none !important;
+}
+
+.markdown-rendered .runos-hn {
+	white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------------------
@@ -301,9 +318,13 @@ body.runos-hn-block
    2. 序号弱化（Style Settings → 标题编号 → 序号弱化）
    --------------------------------------------------------------------------- */
 body.runos-hn-weak .markdown-rendered :is(h1, h2, h3, h4, h5, h6)[data-hn]::before,
+body.runos-hn-weak .markdown-rendered .runos-hn,
 body.runos-hn-weak
 	.markdown-source-view.mod-cm6.is-live-preview
 	.cm-line[data-hn]::before,
+body.runos-hn-weak
+	.markdown-source-view.mod-cm6.is-live-preview
+	.cm-header[data-hn]::before,
 body.runos-hn-weak .tree-item-inner[data-hn]::before {
 	color: var(--text-faint);
 	font-weight: var(--font-normal, normal);
@@ -312,7 +333,7 @@ body.runos-hn-weak .tree-item-inner[data-hn]::before {
 /* ---------------------------------------------------------------------------
    3. 隐藏编辑视图标题行里的 H1~H6 级标签（Style Settings → 隐藏 H1~H6 标签）
    Blue Topaz 的 clutter-free-headings 会在 span.cm-header-N::before 画出
-   「H3」之类的小标记，与序号叠在一起变成「0.0.1 H3 标题」。
+   「H3」之类的小标记，与序号叠在一起变成「1 H3 标题」。
    只清标题行内的这个标记，不影响源码模式与折叠图标。
    --------------------------------------------------------------------------- */
 body.runos-hn-hide-labels
@@ -325,7 +346,7 @@ body.runos-hn-hide-labels
 		.cm-header-4,
 		.cm-header-5,
 		.cm-header-6
-	)::before {
+	):not([data-hn])::before {
 	content: none !important;
 	display: none !important;
 }
@@ -344,7 +365,7 @@ body.runos-hn-hide-labels
    序号是伪元素，默认就会输出；这里只需要保证不被主题的 print 样式隐藏。
    --------------------------------------------------------------------------- */
 @media print {
-	.markdown-rendered :is(h1, h2, h3, h4, h5, h6)[data-hn]::before {
+	.markdown-rendered :is(h1, h2, h3, h4, h5, h6)[data-hn]:not(:has(> .runos-hn))::before {
 		content: attr(data-hn) " " !important;
 	}
 }

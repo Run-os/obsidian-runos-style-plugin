@@ -3,7 +3,12 @@ import { MarkdownView, Plugin } from "obsidian";
 
 import { forceRenumber, headingNumberingExtension } from "./editor";
 import { clearOutlines, refreshOutlines } from "./outline";
-import { clearRendered, refreshRendered } from "./rendered";
+import {
+	clearLivePreviewHeadingNumbers,
+	clearRendered,
+	refreshRendered,
+	syncLivePreviewHeadingNumbers,
+} from "./rendered";
 import {
 	clearStyleSettingsHeadings,
 	refreshStyleSettingsHeadings,
@@ -92,6 +97,7 @@ export default class RunosStylePlugin extends Plugin {
 			this.refreshTimer = null;
 		}
 		clearRendered();
+		clearLivePreviewHeadingNumbers();
 		clearOutlines(this.app);
 		clearStyleSettingsHeadings(this.settingScopes());
 		for (const observer of this.styleObservers.values()) observer.disconnect();
@@ -103,8 +109,10 @@ export default class RunosStylePlugin extends Plugin {
 	refresh(): void {
 		if (this.config.enableBody) {
 			refreshRendered(this.config.separator);
+			syncLivePreviewHeadingNumbers();
 		} else {
 			clearRendered();
+			clearLivePreviewHeadingNumbers();
 		}
 
 		if (this.config.enableOutline) {

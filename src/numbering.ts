@@ -1,9 +1,11 @@
 /**
  * 编号算法（纯函数，无 Obsidian 依赖）。
  *
- * 规则与原来的 CSS 片段一致：严格按 h1~h6 的级别累加，出现 hN 时把比它更深的
- * 计数器清零。跳级会补 0（h2 后直接 h4 → 1.2.0.1）；文档不以 h1 开头时首段带
- * 前导 0（首个标题是 h3 → 0.0.1）。
+ * 按大纲父子关系相对编号：父级是前面最近的、级别更浅的标题。
+ * 没有父级的标题在顶层从 1 递增；有父级的标题在该父级下从 1 递增。
+ * 缺失的上级不补 0，跳级只挂到最近的已有上级。
+ *
+ * 例：### / ## / ### / ## / ### → 1 / 2 / 2.1 / 3 / 3.1
  */
 
 export interface HeadingLike {
@@ -12,23 +14,47 @@ export interface HeadingLike {
 	text?: string;
 }
 
+function clampLevel(level: number): number {
+	return Math.min(6, Math.max(1, Math.trunc(level) || 1));
+}
+
 /** 把每个标题的序号算出来（与传入数组一一对应）。 */
 export function numberHeadings(
 	headings: readonly HeadingLike[],
 	separator = ".",
 ): string[] {
-	const counters = [0, 0, 0, 0, 0, 0];
-	const out: string[] = [];
+	const levels = headings.map((heading) => clampLevel(heading.level));
+	const parents = new Array<number>(levels.length).fill(-1);
+	const ancestors: number[] = [];
 
-	for (const heading of headings) {
-		const level = Math.min(6, Math.max(1, Math.trunc(heading.level) || 1));
-		counters[level - 1] += 1;
-		// 比当前级别更深的计数归零：这是「父级出现时子级重新计数」的唯一来源
-		for (let deeper = level; deeper < 6; deeper += 1) counters[deeper] = 0;
-		out.push(counters.slice(0, level).join(separator));
+	for (let index = 0; index < levels.length; index += 1) {
+		const level = levels[index];
+		while (
+			ancestors.length > 0 &&
+			levels[ancestors[ancestors.length - 1]] >= level
+		) {
+			ancestors.pop();
+		}
+		parents[index] = ancestors.length > 0 ? ancestors[ancestors.length - 1] : -1;
+		ancestors.push(index);
 	}
 
-	return out;
+	const childCounts = new Array<number>(levels.length).fill(0);
+	let rootCount = 0;
+	const numbers: string[] = [];
+
+	for (let index = 0; index < levels.length; index += 1) {
+		const parent = parents[index];
+		if (parent < 0) {
+			rootCount += 1;
+			numbers.push(String(rootCount));
+			continue;
+		}
+		childCounts[parent] += 1;
+		numbers.push(`${numbers[parent]}${separator}${childCounts[parent]}`);
+	}
+
+	return numbers;
 }
 
 /** DOM 标题 / CM 标题行共用的级别解析。 */
